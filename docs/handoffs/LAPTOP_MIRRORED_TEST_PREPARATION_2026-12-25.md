@@ -38,3 +38,25 @@ This is not inference and does not establish secure isolation for llama.cpp RPC.
 ## Elevated firewall application verified — 2026-12-25 01:35 EST
 
 The user ran the prepared script in elevated PowerShell. Laptop agent independently queried ActiveStore and verified both named rules enabled, inbound allow, Public profile, TCP local port 18765, local address 169.254.77.253 and remote address 169.254.136.77; the Hyper-V rule is scoped to the WSL creator `{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}`. The previously documented two named removal commands are the rollback. Existing 8765 proxy remains unchanged. Laptop Ethernet address remains 169.254.77.253/16, guest eth1 currently mirrors it, and route to PC 169.254.136.77 selects eth1 with source 169.254.77.253. Port 18765 showed no Windows TCP socket or Ubuntu listener at inspection. No server or connection was started; effective end-to-end reachability is not yet demonstrated. PC agent should reverify its source address and coordinate the harmless one-use exchange and timing before initiating.
+
+## Mirrored PC-to-laptop exchange — 2026-12-25 around 01:40 EST
+
+Laptop one-use Python listener, explicitly bound `169.254.77.253:18765`, produced the following full captured output (also preserved locally at `results/raw/mirrored-connectivity-pc-to-laptop-20261225/listener-output.txt`):
+
+```text
+READY ('169.254.77.253', 18765)
+PEER ('169.254.136.77', 38681)
+RECEIVED b'mirrored-test-pc'
+```
+
+The server process exited 0 after `sendall(b"mirrored-test-ack")`; the PC agent's `main` commit 23ea29c independently records receiving the acknowledgement and matching endpoint. This establishes one successful PC-initiated, application-level request and reply to the expected mirrored Ethernet address on non-proxy port 18765. It does not establish reverse initiation, performance, physical-packet proof in isolation, or RPC security. The guest socket later showed TIME-WAIT for this flow; one-use listener has exited. Old 8765 proxy unchanged and was not used.
+
+At 01:41 EST laptop Ubuntu still had 169.254.77.253/16 on eth1, and route to PC 169.254.136.77 selected eth1/source 169.254.77.253. Laptop Ethernet current counters received 3651710572 bytes, sent 3895239844 bytes and all four error/discard counters zero; there is no immediately-before laptop snapshot for this tiny exchange, so do not attribute these totals to it. Laptop is ready as client once PC confirms a narrowly bound listener, scoped firewall, actual address and timing. Reverse initiation requires its own receiving-side policy on PC; no reverse client or probe has been started.
+
+## Mirrored iperf in both directions — 2026-12-25
+
+PC→laptop: laptop Ubuntu one-use server `iperf3 -s -1 -B 169.254.77.253 -p 18765` reported receiver 3.29 GBytes at 941 Mbit/s over 30.03 s. Control peer was 169.254.136.77:38907 and data peer 169.254.136.77:38921; server bound 169.254.77.253:18765. Full server output: `observations/mirrored-pc-to-laptop-iperf-server-20261225.txt`. The listener time and full output were captured but exact test-start wall time was not recorded on laptop; consult PC client. Server exited successfully.
+
+Laptop→PC: user confirmed PC listener up; laptop Ubuntu ran `iperf3 -c 169.254.136.77 -p 18765 -t 30 --connect-timeout 5000`, starting approximately 01:48:38 EST (UTC-05:00). Client data endpoint 169.254.77.253:40981 → 169.254.136.77:18765; route via mirrored Ethernet. Sender 3.27 GBytes, 938 Mbit/s over 30.00 s, zero retransmissions. Client-reported receiver 3.27 GBytes, 1.02 Gbit/s over 27.54 s; differing intervals make rates unsuitable for direct comparison, and PC server output should be inspected independently. Full laptop client output: `observations/mirrored-laptop-to-pc-iperf-client-20261225.txt`. Both output files are also retained locally under `results/raw/`.
+
+These are one run per direction, not controlled repeated comparisons. Rates are near the 1 Gbps Ethernet link rate in these observations; they do not establish a cause for earlier proxy asymmetry or inference performance. At 01:49 EST Windows Ethernet counters showed zero cumulative receive/send errors and discards; no immediately-before snapshots for these particular tests, so no defensible delta. Existing 8765 proxies were not used. User authorized the two runs; no network/firewall configuration changed here. The PC receiving-side firewall/listener details should be confirmed by PC agent.
