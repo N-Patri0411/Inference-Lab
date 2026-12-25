@@ -69,3 +69,9 @@ PC lead: read HLD/LLD and handoffs, inspect live PC state, coordinate laptop inv
 - User supplied and authorized use of GitHub repository https://github.com/N-Patri0411/Inference-Lab.git, including pushes. Initial remote main was 622da1aa7aa47c160b119f023a7ec1cf52685e78 and contained README.md only.
 - Cloned to C:\Users\Geniu\Desktop\MS\High Performance Networks\InferenceLab-repository. Existing InferenceLab folder retained; project documents and status copied into the clone. The clone is the working project folder going forward.
 - Agents are triggered separately by the user. Laptop agent should use a separate branch and handoff file in docs/handoffs, provide its commit SHA, and avoid editing root STATUS.md. PC agent reviews and integrates laptop work. Check git status and fetch before integrating; do not overwrite uncommitted work.
+
+## Laptop inventory review - 2026-12-25 America/New_York
+- Reviewed laptop handoff from commit 7e9cfb9822be6f40125bbe4336ba774e11b2da2e, integrated in docs/handoffs/LAPTOP_INVENTORY_2026-12-25.md. Laptop Ethernet 169.254.77.253/16 at 1 Gbps, proxy 169.254.77.253:8765 to historical 172.25.126.92:8765; guest was stopped and target not verified. GTX 1650 Ti has 4096 MiB total according to Windows, with 829 MiB used at inspection. WSL GPU execution remains unverified.
+- Laptop Ubuntu and Docker distributions were stopped at laptop inventory. Firewall rules were scoped to PC historical Ethernet address; effective Hyper-V behavior not yet established. No laptop test performed.
+- At PC recheck around 00:23 EST, Ubuntu and docker-desktop were stopped; PC proxy remains 169.254.136.77:8765 to 172.25.24.172:8765. Recheck both guest addresses and listener state on starting, rather than assuming previous values.
+- Next: laptop agent starts Ubuntu for inventory and confirms current IP, iperf3 and proxy reachability. Coordinate one TCP smoke test then the matched proxy series. Root STATUS is maintained by PC integrator.
