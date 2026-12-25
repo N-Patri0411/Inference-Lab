@@ -38,3 +38,17 @@ This is not inference and does not establish secure isolation for llama.cpp RPC.
 ## Elevated firewall application verified — 2026-12-25 01:35 EST
 
 The user ran the prepared script in elevated PowerShell. Laptop agent independently queried ActiveStore and verified both named rules enabled, inbound allow, Public profile, TCP local port 18765, local address 169.254.77.253 and remote address 169.254.136.77; the Hyper-V rule is scoped to the WSL creator `{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}`. The previously documented two named removal commands are the rollback. Existing 8765 proxy remains unchanged. Laptop Ethernet address remains 169.254.77.253/16, guest eth1 currently mirrors it, and route to PC 169.254.136.77 selects eth1 with source 169.254.77.253. Port 18765 showed no Windows TCP socket or Ubuntu listener at inspection. No server or connection was started; effective end-to-end reachability is not yet demonstrated. PC agent should reverify its source address and coordinate the harmless one-use exchange and timing before initiating.
+
+## Mirrored PC-to-laptop exchange — 2026-12-25 around 01:40 EST
+
+Laptop one-use Python listener, explicitly bound `169.254.77.253:18765`, produced the following full captured output (also preserved locally at `results/raw/mirrored-connectivity-pc-to-laptop-20261225/listener-output.txt`):
+
+```text
+READY ('169.254.77.253', 18765)
+PEER ('169.254.136.77', 38681)
+RECEIVED b'mirrored-test-pc'
+```
+
+The server process exited 0 after `sendall(b"mirrored-test-ack")`; the PC agent's `main` commit 23ea29c independently records receiving the acknowledgement and matching endpoint. This establishes one successful PC-initiated, application-level request and reply to the expected mirrored Ethernet address on non-proxy port 18765. It does not establish reverse initiation, performance, physical-packet proof in isolation, or RPC security. The guest socket later showed TIME-WAIT for this flow; one-use listener has exited. Old 8765 proxy unchanged and was not used.
+
+At 01:41 EST laptop Ubuntu still had 169.254.77.253/16 on eth1, and route to PC 169.254.136.77 selected eth1/source 169.254.77.253. Laptop Ethernet current counters received 3651710572 bytes, sent 3895239844 bytes and all four error/discard counters zero; there is no immediately-before laptop snapshot for this tiny exchange, so do not attribute these totals to it. Laptop is ready as client once PC confirms a narrowly bound listener, scoped firewall, actual address and timing. Reverse initiation requires its own receiving-side policy on PC; no reverse client or probe has been started.
