@@ -1,6 +1,6 @@
 # STATUS.md — current operational handoff
 
-> Template populated from conversation; all IPs and service state are historical until rechecked. PC lead is the single integrator. This file is not the Notion journal.
+> Current operational summary followed by dated history. IPs and service state are snapshots and must be rechecked. PC lead is the single integrator. This file is not the Notion journal.
 
 ## Mission and fixed decisions
 - Build a distributed inference system using llama.cpp with inference-driven observability.
@@ -10,16 +10,16 @@
 
 ## Last verified historical observations
 - Ethernet: 1 Gbit/s physical link negotiated on both hosts. Windows Ethernet PC 169.254.136.77; laptop 169.254.77.253. WSL PC 172.25.24.172; laptop 172.25.126.92. All may change.
-- Port 8765 scoped firewall and port-proxy rules were configured in both directions; PC-initiated HTTP/heartbeat reached laptop WSL; laptop-initiated iperf reached PC WSL. Mirrored mode has not been validated.
+- Port 8765 scoped firewall and port-proxy rules were configured in both directions; PC-initiated HTTP/heartbeat reached laptop WSL; laptop-initiated iperf reached PC WSL. This describes the historical proxy configuration; mirrored mode was subsequently validated bidirectionally.
 - Proxy iperf receiver: PC→laptop 488, 451, 507 Mbit/s; laptop→PC 845 Mbit/s once. Cause unknown. Two more reverse runs were planned, not recorded as done.
 - Engine pin, model, GPU VRAM/driver compatibility, secure RPC isolation, and custom transfer boundary: NOT VERIFIED. No distributed inference or engine modification has been demonstrated.
 
 ## Current next action
-PC lead: read HLD/LLD and handoffs, inspect live PC state, coordinate laptop inventory and preserve existing proxy baseline. Before changing WSL mode, identify all running distributions/Docker workloads, back up the existing .wslconfig and document rollback. Validate mirrored mode and scoped firewall on both hosts. Retest both directions and perform the throughput study.
+PC lead: proceed to llama.cpp and GPU/model feasibility using the mirrored network. Both mirrored directions passed a single 30-second TCP test near 1 Gbit/s. Proxy slowdown investigation closed by user; exact cause and reverse receiver timing discrepancy remain historical limitations. Assess temporary test-rule cleanup and establish RPC isolation before starting RPC.
 
 ## Blockers / decisions
 - PC lead: choose an exact upstream commit and model after evidence from both hosts.
-- Laptop agent: report WSL GPU visibility, VRAM, compatible toolchain and node-specific constraints.
+- Laptop agent: GTX 1650 Ti with 4096 MiB is visible in WSL; verify CUDA toolchain, actual engine execution and node-specific constraints.
 - Both: establish actual secure RPC isolation; upstream warns against open-network RPC.
 - Lead: identify a pinned RPC operation carrying intermediate runtime model data and demonstrate real integration, not weights or synthetic data alone.
 
