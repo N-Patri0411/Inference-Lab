@@ -157,3 +157,7 @@ PC lead: read HLD/LLD and handoffs, inspect live PC state, coordinate laptop inv
 ## Reverse mirrored test preparation - 2026-12-25
 - PC Ethernet and Ubuntu mirrored address 169.254.136.77; route to laptop 169.254.77.253 uses mirrored Ethernet. Port 18765 has no PC listener. PC Ethernet profile Public; WSL Hyper-V default inbound Block, host policy merge enabled. Existing project firewall rules cover 8765, not the proposed port 18765.
 - Session not elevated. Prepared syntax-checked tools/experiments/configure-pc-mirrored-test-firewall.ps1 with narrowly scoped Windows and Hyper-V inbound rules for TCP 18765 from laptop address. Not executed, no firewall changes made. User must run elevated script and rules must be verified before server/client test. Rollback removes only named test rules; recheck addresses before applying.
+
+## PC mirrored reverse listener - 2026-12-25 01:47 EST
+- User applied the prepared temporary firewall rules. Verified active Windows and Hyper-V rules enabled, inbound TCP 18765, Public profile, local 169.254.136.77 and remote 169.254.77.253. No global firewall change.
+- PC Ubuntu one-use iperf3 server started, bound to 169.254.136.77:18765 and verified listening. Server output captures to results/raw/mirrored-2026-12-25/laptop-to-pc-server.txt. Await laptop client, no separate TCP probe. Remove only named temporary rules after tests when no longer needed.
