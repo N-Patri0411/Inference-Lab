@@ -75,3 +75,8 @@ PC lead: read HLD/LLD and handoffs, inspect live PC state, coordinate laptop inv
 - Laptop Ubuntu and Docker distributions were stopped at laptop inventory. Firewall rules were scoped to PC historical Ethernet address; effective Hyper-V behavior not yet established. No laptop test performed.
 - At PC recheck around 00:23 EST, Ubuntu and docker-desktop were stopped; PC proxy remains 169.254.136.77:8765 to 172.25.24.172:8765. Recheck both guest addresses and listener state on starting, rather than assuming previous values.
 - Next: laptop agent starts Ubuntu for inventory and confirms current IP, iperf3 and proxy reachability. Coordinate one TCP smoke test then the matched proxy series. Root STATUS is maintained by PC integrator.
+
+## Laptop Ubuntu inventory review - 2026-12-25 America/New_York
+- Integrated laptop handoff commit b7a288be3f66f81d5d9cdbea079e4db65cd37154. Laptop guest eth0 172.25.126.92 matched its configured proxy target, Ethernet 169.254.77.253, iperf3 3.16, and GTX 1650 Ti visible in WSL at snapshot. Guest port 8765 was free. Laptop Windows proxy listener was not observed despite configured mapping; investigate if the connection fails.
+- PC Ubuntu started for preflight at 00:27 EST. eth0 172.25.24.172 matches PC proxy destination, iperf3 3.16, guest port 8765 free. Route to laptop Ethernet goes via WSL gateway. PC Windows proxy listener present at 169.254.136.77:8765. All observations are point-in-time.
+- Next: laptop agent rechecks its live address and starts one-shot iperf3 server on guest port 8765, then signals readiness. PC runs a short single-stream test and records output. No test executed yet.
