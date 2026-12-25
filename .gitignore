@@ -1,0 +1,16 @@
+# Local environments and secrets
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+# Build products and local models
+build/
+*.gguf
+*.bin
+*.safetensors
+# Packet captures and raw experiment output
+*.pcap
+*.pcapng
+results/raw/

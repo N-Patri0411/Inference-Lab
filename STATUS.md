@@ -1,0 +1,71 @@
+# STATUS.md — current operational handoff
+
+> Template populated from conversation; all IPs and service state are historical until rechecked. PC lead is the single integrator. This file is not the Notion journal.
+
+## Mission and fixed decisions
+- Build a distributed inference system using llama.cpp with inference-driven observability.
+- Unmodified distributed llama.cpp is a prerequisite and comparator. Our custom TCP component must carry verified actual intermediate model data during inference.
+- Prioritize WSL mirrored networking; the existing NAT/Windows port-proxy path is a baseline. Windows remains involved. A standalone TCP test is not the final milestone.
+- PC agent leads coordination and integration; laptop agent owns significant laptop-side work. No automatic cross-chat state sharing assumed.
+
+## Last verified historical observations
+- Ethernet: 1 Gbit/s physical link negotiated on both hosts. Windows Ethernet PC 169.254.136.77; laptop 169.254.77.253. WSL PC 172.25.24.172; laptop 172.25.126.92. All may change.
+- Port 8765 scoped firewall and port-proxy rules were configured in both directions; PC-initiated HTTP/heartbeat reached laptop WSL; laptop-initiated iperf reached PC WSL. Mirrored mode has not been validated.
+- Proxy iperf receiver: PC→laptop 488, 451, 507 Mbit/s; laptop→PC 845 Mbit/s once. Cause unknown. Two more reverse runs were planned, not recorded as done.
+- Engine pin, model, GPU VRAM/driver compatibility, secure RPC isolation, and custom transfer boundary: NOT VERIFIED. No distributed inference or engine modification has been demonstrated.
+
+## Current next action
+PC lead: read HLD/LLD and handoffs, inspect live PC state, coordinate laptop inventory and preserve existing proxy baseline. Before changing WSL mode, identify all running distributions/Docker workloads, back up the existing .wslconfig and document rollback. Validate mirrored mode and scoped firewall on both hosts. Retest both directions and perform the throughput study.
+
+## Blockers / decisions
+- PC lead: choose an exact upstream commit and model after evidence from both hosts.
+- Laptop agent: report WSL GPU visibility, VRAM, compatible toolchain and node-specific constraints.
+- Both: establish actual secure RPC isolation; upstream warns against open-network RPC.
+- Lead: identify a pinned RPC operation carrying intermediate runtime model data and demonstrate real integration, not weights or synthetic data alone.
+
+## Session update template
+- Date/time and time zone:
+- Machine / agent:
+- Observed state and relevant addresses:
+- Work completed and verification:
+- Source commit / branch / dirty state:
+- Configuration changes and rollback:
+- Evidence paths / result manifest:
+- Blockers / uncertainties:
+- Next action and owner:
+
+## PC session update - 2026-12-24 23:53 America/New_York
+- Read Library HLD version 1 and local LLD, both agent handoffs, workflow guide and original status. Documents copied into this workspace; originals remain at the OneDrive source. HLD remains in Library; no synchronization is implied.
+- Workspace was empty and is not a Git repository. No remote, source code, or Git repository created. Original status preserved under docs/reference/STATUS.md.
+- Windows host NishanthsPC: Ethernet IPv4 169.254.136.77/16, Realtek PCIe GbE; route to 169.254.0.0/16 is on-link via Ethernet. Wi-Fi active, default IPv4 route via Wi-Fi. WSL virtual adapter Windows address 172.25.16.1/20. These do not establish the current WSL guest address, mode or peer reachability.
+- Windows nvidia-smi reports RTX 5070, driver 617.14, 12227 MiB total; this does not establish WSL GPU access or engine compatibility.
+- Current process is not elevated. WSL list/status returned Wsl/E_ACCESSDENIED. Get-NetAdapter failed with CIM access error; netsh portproxy and advfirewall contexts were unavailable. Firewall rules, port proxies, running distributions and Docker workloads could not be verified. No .wslconfig was found at the current user profile path; confirm from an ordinary user session because this environment is restricted. Process listing returned no matching Docker/WSL names, but that does not prove no workloads are running.
+- Historical proxy results remain unchanged above. No networking, firewall, WSL, Docker, GPU or proxy changes made; no restart or new benchmark. No current tests claim connectivity.
+- Blocker: obtain read-only inventory from a normal PC Windows/WSL session with sufficient access, and laptop handoff. Confirm active work before any WSL restart. Do not start RPC until actual isolation and upstream warning are addressed.
+- Next: PC lead integrates current PC and laptop inventory; coordinate repeat proxy baseline, then mirrored-mode plan with rollback. Exchange handoffs through the user; no shared remote assumed.
+
+## Follow-up - 2026-12-25 America/New_York
+- User ran WSL commands in their own PowerShell: no running distributions; default Ubuntu-24.04, default WSL version 2. This is a point-in-time observation; recheck before any shutdown.
+- Agent PowerShell 7.7.0 works as nishanthspc\geniu; WSL list/status return Wsl/E_ACCESSDENIED through both PowerShell and cmd. WSL --version does work: WSL 3.0.5.0, kernel 6.18.58.1-1. The UI tool blocked launching PowerShell by product policy. Cause of the WSL denial is not established.
+- Agent session still cannot inspect netsh portproxy context or Get-NetAdapter CIM; no configuration changes made.
+
+## PC session update - 2026-12-25 00:07 America/New_York
+- User confirmed the revised local HLD is authoritative. Copied it to docs/hld/Distributed_Inference_Lab_High_Level_Design_Revised.docx; original retained in OneDrive. No automatic Library synchronization assumed.
+- Workspace is not a Git repository. No remote or code created. Existing document copies match OneDrive originals by SHA-256.
+- Current session is not elevated. WSL 3.0.5.0, kernel 6.18.58.1-1; Ubuntu-24.04 and docker-desktop distributions stopped at inspection. Docker engine API unavailable. This is point-in-time state and must be rechecked before shutdown. No .wslconfig at the user profile path.
+- Ethernet up at 1 Gbps, PC IPv4 169.254.136.77/16; Wi-Fi active and carries the default route. RTX 5070 driver 617.14, 12227 MiB total Windows-visible GPU memory. WSL GPU visibility remains unverified.
+- Port proxy listens at 169.254.136.77:8765 and targets 172.25.24.172:8765. IP Helper owns listener. Ubuntu was stopped, so listener does not establish guest availability; revalidate target on startup. TCP firewall rule enabled for Public profile, scoped to local 169.254.136.77 and remote 169.254.77.253. Hyper-V firewall enabled, default inbound block. No networking changes made.
+- Blockers: laptop inventory and actual isolated RPC security boundary remain unverified. Do not start RPC until isolation and upstream warning are addressed.
+- Next: integrate laptop inventory, inspect PC Ubuntu when appropriate, then repeat proxy baseline and validate mirrored networking with recorded rollback.
+
+## PC Ubuntu inventory - 2026-12-25 00:12 America/New_York
+- Started Ubuntu-24.04 for requested inventory. It was stopped beforehand; no WSL shutdown or Docker start was performed. Ubuntu is now running.
+- Ubuntu 24.04.5 LTS, kernel 6.18.58.1-microsoft-standard-WSL2; eth0 172.25.24.172/20, default route via 172.25.16.1. Route to historical laptop Ethernet address goes through that gateway. Proxy destination currently matches guest address; peer address and connectivity remain unverified.
+- WSL nvidia-smi sees RTX 5070, driver 617.14, 12227 MiB total and 10093 MiB free at inspection. GPU execution by llama.cpp is not established.
+- iperf3 3.16, Python 3.12.3, GCC 13.3.0, CMake 3.28.3, Git 2.43.0 and ss available; nvcc unavailable in PATH. BTF file readable. WSL memory 15 GiB total, 14 GiB available and 4 GiB swap; root filesystem 951 GiB free at inspection.
+- Prepared docs/reference/Proxy_Baseline_Procedure.md. No benchmark run yet; laptop state and coordination required. No configuration changed.
+
+## Repository coordination - 2026-12-25 America/New_York
+- User supplied and authorized use of GitHub repository https://github.com/N-Patri0411/Inference-Lab.git, including pushes. Initial remote main was 622da1aa7aa47c160b119f023a7ec1cf52685e78 and contained README.md only.
+- Cloned to C:\Users\Geniu\Desktop\MS\High Performance Networks\InferenceLab-repository. Existing InferenceLab folder retained; project documents and status copied into the clone. The clone is the working project folder going forward.
+- Agents are triggered separately by the user. Laptop agent should use a separate branch and handoff file in docs/handoffs, provide its commit SHA, and avoid editing root STATUS.md. PC agent reviews and integrates laptop work. Check git status and fetch before integrating; do not overwrite uncommitted work.
