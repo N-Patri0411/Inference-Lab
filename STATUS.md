@@ -98,3 +98,8 @@ PC lead: read HLD/LLD and handoffs, inspect live PC state, coordinate laptop inv
 - PC agent reported its iperf3 server ready; laptop Ubuntu ran `iperf3 -c 169.254.136.77 -p 8765 -t 10 --connect-timeout 5000`. Laptop client source was 172.25.126.92; route to the PC Ethernet address went through 172.25.112.1 on eth0. One TCP stream, data direction laptop to PC. Connection succeeded.
 - Laptop client output: sender 904 MBytes at 758 Mbit/s over 0.00–10.00 s, 1 retransmission; receiver summary reported to client 900 MBytes at 752 Mbit/s over 0.00–10.04 s. Receiver's independent server output should be confirmed by PC agent. Per-second sender rates ranged from 720 to 790 Mbit/s.
 - This is one reverse-direction smoke test. Its result and the earlier PC-to-laptop run are not sufficient to explain directional differences; endpoint and proxy roles changed, and the prior receiver interval differed. Coordinate repeated controlled runs before attributing a cause.
+
+## PC review of reverse proxy smoke test - 2026-12-25 America/New_York
+- PC server independently reported 900 MBytes received in 10.04 s at 752 Mbit/s, matching the laptop client's receiver summary. PC server observed peer 172.25.16.1, the Windows WSL gateway on the receiving host; this reflects the proxy leg, not the original laptop endpoint.
+- Laptop handoff arrived as direct additions to STATUS.md on main. Integrated those observations; future laptop reports should use separate handoff files/branches so PC remains status integrator and concurrent edits do not conflict.
+- Both directions have now passed a single 10-second smoke test. Collect receiver-side output and repeat controlled matched tests before attributing the apparent asymmetry. No changes to proxy/firewall made by PC agent.
