@@ -22,3 +22,6 @@ Make routine laptop-specific decisions after verifying actual state, document ch
 
 ## Session handoff
 Provide machine identity, timestamp/timezone, current IP/mode, installed versions, config changes and rollback, paths or commit hashes, experiments run, results/uncertainty, blockers and one next action. Suggest a journal entry separately; do not rewrite prior Notion journal history.
+
+## Next-session execution plan
+- Read `docs/plans/Distributed_Inference_Implementation_Plan.md` and `docs/handoffs/LAPTOP_DISTRIBUTED_BASELINE_PREPARATION.md`. Begin with local model/GPU execution evidence, then prepare the matching CUDA+RPC server build with RDMA disabled; do not start RPC until the PC-led isolation gate is met. Record findings in a separate handoff and branch for the PC to integrate.

@@ -28,3 +28,6 @@ Choose routine code, model candidate, tooling and pinned commit after verificati
 
 ## End-of-session handoff
 Update operational STATUS.md with time/time zone, machine, observed facts, commands/evidence paths, local commit and dirty state, configuration changes and rollback, blockers and next action. Prepare a concise journal entry separately; the Notion journal preserves dated history and is not an operational scratchpad. User may review the journal before publishing.
+
+## Next-session execution plan
+- Read `docs/plans/Distributed_Inference_Implementation_Plan.md` for the complete ordered plan, evidence gates, ownership and security constraints. The user triggers each agent separately. Start with local GPU inference and laptop RPC build without starting RPC; the PC leads isolation assessment and upstream/source investigation.
