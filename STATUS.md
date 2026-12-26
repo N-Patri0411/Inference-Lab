@@ -172,3 +172,9 @@ PC lead: proceed to llama.cpp and GPU/model feasibility using the mirrored netwo
 
 ## Future parallelism interests
 - User wants to investigate tensor parallelism and mixture-of-experts expert parallelism after the initial layer-based distributed inference milestone. Recorded in LLD section 15. These are follow-on investigations, not current acceptance gates.
+
+## llama.cpp feasibility start - 2026-12-25 America/New_York
+- PC Ubuntu sees RTX 5070, NVIDIA driver 617.14, 12227 MiB total and 10340 MiB free at inspection. nvcc was not found in PATH; GCC 13.3.0, CMake 3.28.3 and Git 2.43.0 are available. No driver or toolkit was installed.
+- Cloned official upstream shallow checkout to /home/nishanth/inference-lab-deps/llama.cpp at 5595b906da7fe0e9b60bdfa70ad657db6ca9e230. This is a provisional investigation snapshot, not a final two-host pin. Build products remain outside the shared repository.
+- CPU-only feasibility build succeeded: cmake -S ~/inference-lab-deps/llama.cpp -B ~/inference-lab-deps/llama.cpp/build-cpu -DGGML_CUDA=OFF -DLLAMA_CURL=OFF -DCMAKE_BUILD_TYPE=Release, then cmake --build ~/inference-lab-deps/llama.cpp/build-cpu --target llama-cli -j 4. `llama-cli --version` succeeded and reported commit 5595b90. Build downloaded upstream UI assets marked latest; the resulting build is not fully reproducibly pinned. No model was loaded or inference performed; CUDA and RPC remain unverified. No RPC service was started.
+- Next: check laptop CUDA/compiler/device constraints and choose compatible toolkit and model with evidence. Verify GPU execution locally on both nodes. Before any network-accessible RPC, review the selected source's warning and establish actual isolation. The split model need not fit entirely on the laptop; budget its assigned portion plus cache and runtime buffers.
