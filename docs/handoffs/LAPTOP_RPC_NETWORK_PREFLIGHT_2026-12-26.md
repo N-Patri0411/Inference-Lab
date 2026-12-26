@@ -43,3 +43,15 @@ The selected direct baseline and trusting host/local processes do not resolve th
 Diagnostic listener bound both explicit addresses at 02:20:25 EST: Ethernet `169.254.77.253:50052` and Wi-Fi `192.168.1.68:50052`. The complete listener output is preserved in `observations/rpc-firewall-preflight-listener-20261226.txt` and locally in `results/raw/rpc-firewall-preflight-20261226/listener-0220.txt`. At 02:22:24 it accepted Ethernet local `169.254.77.253:50052` from peer `169.254.136.77:41742`, received `b'rpc-preflight-ethernet'`, and reported `ACK_SENT; STOPPING`; process exit 0. This verifies the laptop received the expected harmless Ethernet message and the server's sendall returned successfully. Confirmation that the PC received the acknowledgement must come from PC client output.
 
 No Wi-Fi or unexpected peer acceptance appeared in the listener log while both sockets were active. The user reports the PC ran the Wi-Fi check, but its exact source, route, time, command, and client result were not yet available locally. Therefore this output alone does not prove the PC attempted Wi-Fi, establish the reason for any failure, or prove all Wi-Fi clients are blocked. Obtain PC evidence and compare its timing with 02:20:25–02:22:24 EST; a timeout cannot by itself distinguish firewall, routing or other network behavior. Both diagnostic listeners closed; no RPC worker was started. The existing scoped 50052 rules and all prior rules remain in place. Upstream advisory applicability remains an unresolved item for PC review.
+
+## CUDA RPC worker ready — 2026-12-26 02:28 EST
+
+After user authorized the direct Ethernet baseline under trusted-host assumptions, rechecked laptop Windows and mirrored Ubuntu address `169.254.77.253/16`, route to PC `169.254.136.77`, guest and Windows port 50052 availability, and both named Windows/Hyper-V scoped 50052 rules enabled. Started as non-root Ubuntu user `genius`:
+
+```bash
+/home/genius/inference-lab-deps/llama-feasibility/build-cuda-clean/bin/ggml-rpc-server --host 169.254.77.253 --port 50052 --device CUDA0
+```
+
+Server reports RPC v12.0.0, TCP, `CUDA0: NVIDIA GeForce GTX 1650 Ti (4095 MiB, 3290 MiB free)` at startup. `ss -ltnp` confirmed `169.254.77.253:50052`, PID 11289; it is not wildcard bound. Raw output is saved locally at `results/raw/rpc-baseline-laptop-20261226/server.log`. Running for PC coordinated test; stop after the run. Device detection is not proof of remote computation. The server emitted upstream's warning that this experimental RPC is insecure; the previously noted critical advisory's applicability remains unverified. No firewall or proxy settings were changed.
+
+Workflow: fetched and switched to persistent `laptop/handoff` and fast-forwarded it to latest main `188e10d`; no uncommitted work was present or overwritten. Future laptop handoffs use this branch; PC integrates into main.
