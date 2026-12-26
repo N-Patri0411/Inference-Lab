@@ -223,6 +223,19 @@ PC lead: proceed to llama.cpp and GPU/model feasibility using the mirrored netwo
 - PC has OpenSSH client; no usable sshd was found in PATH at inspection. This says nothing about laptop server availability. Upstream RPC remains blocked until the selected boundary, upstream advisories, effective policy, positive/negative checks and residual risks are reviewed. Future frontend to third clients requires its own security review, not raw RPC exposure.
 # Current decision — direct RPC baseline
 
+Diagnostic 002 (2026-12-26). PC results in `~/inference-lab-results/distributed-diagnostic-002/`. Debug level 2 on both hosts, verbose, one measured repetition after warmup. With `-ot '^output(_norm)?[.]weight$=CUDA0'` both weights were overridden on CUDA0 even though the default assignment line still showed slot 24 on RPC0. Each generation trace had 65 reads of norm (RMS_NORM, 896 f32 values, 3.50 KiB) and zero result_output reads. The same-session control had 65 result_output reads of 593.50 KiB. The prompt traces had two reads each including warmup. All PC collectors stopped cleanly. Laptop shutdown and handoff requested.
+
+| PC/laptop blocks | Output | 64 generation steps (ms) | 256 prompt tokens (ms) |
+| --- | --- | ---: | ---: |
+| 13/11 | Laptop | 1145.076 | 124.718 |
+| 13/11 | PC | 488.436 | 116.138 |
+| 16/8 | PC | 597.503 | |
+| 18/6 | PC | 425.266 | 72.867 |
+| 21/3 | PC | 429.133 | 43.875 |
+| 23/1 | PC | 464.805 | |
+
+Next compare 18/6 and 21/3 with the original layout under matched debug-off settings, three repetitions per phase. PC-only control already recorded in local.json (8.368 ms prompt, 99.444 ms generation, means). The debug sweep suggests 21/3 for mixed workloads. Single observations cannot distinguish the two finalists on generation alone.
+
 Diagnostic 001 laptop handoff integrated (53884ce). Worker and listeners stopped. Laptop confirmed 2 GRAPH_COMPUTE and 65 GRAPH_RECOMPUTE on CUDA0 and 67 result_output reads, matching both PC traces. Laptop Ethernet received 541288529 bytes and sent 42141147 in the sampled activity window. Its clock jumped relative to monotonic time, so use PC phase markers and matching command counts for correlation.
 
 Layer split simulation ran on the PC generation trace. Run `python3 tools/experiments/simulate-layer-splits.py ~/inference-lab-results/distributed-diagnostic-001/generation.log` from the repository in WSL. This models observed weight uploads and two principal tensor payloads at 1 Gbit/s. It excludes compute, control traffic, masks, overhead and synchronization. The Qwen2 model has 24 transformer blocks and an output slot. With CUDA0/RPC0, the default output is remote for all tested splits. At 13/11 blocks the simulation reproduces 244.36 MiB of uploads (rounded trace fields). Moving output to PC predicts 106.41 MiB and a reduction in 64-step payload serialization from 313.00 to 3.67 ms. These are simulated costs, with live output placement and speed still pending.
