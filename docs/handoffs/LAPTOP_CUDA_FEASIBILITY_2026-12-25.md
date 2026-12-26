@@ -13,3 +13,7 @@ No global PATH changes were made; use explicit `/usr/local/cuda-12.8/bin/nvcc` o
 ## Build follow-up
 
 The first llama-cli build reached `ggml-cuda.cu` and failed because `nvml.h` was missing. Installed the additional CUDA development package `cuda-nvml-dev-12-8` version 12.8.90-1 (one new package, no upgrades or removals, no Linux display driver). The build was resumed, passed that missing-header point, and remains in progress. Subsequent verification must use the actual build result, not the standalone kernel pass alone. The build used four parallel jobs after a deliberate interruption/resume; no model or RPC run.
+
+## Completed CUDA llama-cli build
+
+The resumed `cmake --build build-cuda-clean --target llama-cli -j 4` completed successfully; log ends `[100%] Built target llama-cli`. `llama-cli --version` reports `1.2.0-dev (build 1, commit 5595b90)`, GNU 13.3.0 Linux x86_64. `llama-cli --list-devices` reports `CUDA0: NVIDIA GeForce GTX 1650 Ti (4095 MiB, 3290 MiB free)` at inspection. These confirm the provisional CUDA backend builds and the engine detects the GPU; the earlier standalone kernel proves GPU execution separately. No model inference or RPC was run. Executable: `/home/genius/inference-lab-deps/llama-feasibility/build-cuda-clean/bin/llama-cli`. Actual model fit, GPU layer offload and distributed correctness remain to be measured. The UI asset download used `latest`, so the build is not a fully reproducible pinned artifact.
