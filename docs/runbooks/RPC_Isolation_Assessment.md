@@ -1,6 +1,6 @@
 # RPC isolation assessment for the distributed baseline
 
-Status: assessment only. No RPC server has been started and no security configuration has been changed as part of this document. Last reviewed PC and laptop both had Wi-Fi active. Recheck every dynamic fact before relying on it.
+Status: historical assessment. The user requires Wi-Fi and future third-device access, so the proposed offline-only design below is not the long-term direction. See `docs/architecture/RPC_Network_Segmentation_Proposal.md` for the current candidate and its security gate. No RPC server has been started as part of this document. Recheck dynamic facts.
 
 ## Why this gate exists
 
