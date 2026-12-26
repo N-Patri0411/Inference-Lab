@@ -169,3 +169,6 @@ PC lead: proceed to llama.cpp and GPU/model feasibility using the mirrored netwo
 ## Proxy slowdown issue closure - 2026-12-25
 - User closed the operational proxy slowdown investigation: mirrored networking is now the selected path and achieved approximately 942 Mbit/s PC-to-laptop and 938 Mbit/s laptop-to-PC in one 30-second sender run each. This supersedes earlier open-issue and revisit instructions for the proxy slowdown.
 - Historical qualification: the underlying mechanism in the old proxy configuration was not isolated, and the reverse receiver timing discrepancy is unexplained. These are recorded limitations, not active blockers or an obligation to pursue further investigation. Actual inference network impact remains to be measured as part of normal inference experiments.
+
+## Future parallelism interests
+- User wants to investigate tensor parallelism and mixture-of-experts expert parallelism after the initial layer-based distributed inference milestone. Recorded in LLD section 15. These are follow-on investigations, not current acceptance gates.

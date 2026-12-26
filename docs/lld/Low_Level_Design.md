@@ -67,3 +67,14 @@ Owned decisions: PC lead chooses pin, supported model/quantization and protocol 
 
 ## 14. Completion and handoff
 Each session updates STATUS.md with timestamp/time zone, node, observed state, completed steps, exact commit or dirty state, configuration changes and rollback, evidence paths, blockers and one next action. Do not store sensitive material. Each completed experiment produces a concise journal-ready account: question, setup, observations, inference, limitations and next question. PC agent is single writer for shared STATUS integration; laptop creates a separate handoff record or branch. Preserve history in Notion; never replace the journal with operational status.
+
+## 15. Future parallelism investigations
+
+After completing and evaluating the initial layer-based distributed inference path, investigate tensor parallelism and mixture-of-experts (MoE) expert parallelism as separate follow-on experiments. These are future interests, not current acceptance gates or a change to the selected llama.cpp engine and requirement for custom TCP to carry real intermediate inference data.
+
+- **Tensor parallelism:** examine how a pinned engine divides operations within layers across devices, which collective operations and synchronization are required, and how communication frequency and one-gigabit Ethernet affect correctness, latency, and throughput.
+- **Expert parallelism:** for a compatible MoE model and runtime, study routing token activations to experts distributed across devices, returning and combining results, uneven expert load, memory placement, and network traffic.
+- **Combining strategies:** investigate how pipeline, tensor, and expert parallelism may be composed, subject to verified engine and hardware support. Record actual topology and execution evidence rather than assuming a combination is available.
+- **Transport implications:** assess whether the custom TCP framing and connection management can be reused, and what additional collective, routing, concurrency, ordering, failure-handling, and correctness semantics each strategy requires. TCP connectivity alone does not provide those semantics.
+
+Decide the scope, compatible model and engine, and experiments after the layer-based milestone. No inference performance improvement or feasibility on this two-machine system is assumed.
