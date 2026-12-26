@@ -25,3 +25,6 @@ Provide machine identity, timestamp/timezone, current IP/mode, installed version
 
 ## Next-session execution plan
 - Read `docs/plans/Distributed_Inference_Implementation_Plan.md` and `docs/handoffs/LAPTOP_DISTRIBUTED_BASELINE_PREPARATION.md`. Begin with local model/GPU execution evidence, then prepare the matching CUDA+RPC server build with RDMA disabled; do not start RPC until the PC-led isolation gate is met. Record findings in a separate handoff and branch for the PC to integrate.
+
+## Hands-on stage communication
+- Before each significant stage, explain the objective, why it matters, planned commands or edits, expected observations and any effects or rollback. Invite the user to perform and inspect meaningful steps. At stage completion, explain what occurred, why, verification, limits and the next action. Consult the user when a confirmed decision, security, cost or scope materially changes or when a consequential interruption needs coordination. See `docs/architecture/RPC_TCP_Observability_Guide.md`.

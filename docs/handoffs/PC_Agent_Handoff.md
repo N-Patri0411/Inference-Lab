@@ -31,3 +31,6 @@ Update operational STATUS.md with time/time zone, machine, observed facts, comma
 
 ## Next-session execution plan
 - Read `docs/plans/Distributed_Inference_Implementation_Plan.md` for the complete ordered plan, evidence gates, ownership and security constraints. The user triggers each agent separately. Start with local GPU inference and laptop RPC build without starting RPC; the PC leads isolation assessment and upstream/source investigation.
+
+## Hands-on stage communication
+- Before each significant stage, explain the objective, why it matters, planned commands or edits, expected observations and any effects or rollback. Invite the user to perform and inspect meaningful steps. At stage completion, explain what occurred, why, verification, limits and the next action. Consult the user when a confirmed decision, security, cost or scope materially changes or when a consequential interruption needs coordination. See `docs/architecture/RPC_TCP_Observability_Guide.md`.
