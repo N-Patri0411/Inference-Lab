@@ -58,11 +58,11 @@ edits = {
         ("socket_t::impl::recv_data(", 'lab::Span io("recv", "-", size);'),
     ],
     "ggml/src/ggml-rpc/ggml-rpc.cpp": [
-        ("rpc_server::set_tensor(", 'lab::Span request("server_set", "-", input_size);'),
+        ("rpc_server::set_tensor(", 'lab::Span set_span("server_set", "-", input_size);'),
         ("rpc_server::get_tensor(", 'lab::Span request_time("server_get", "-", request.size);'),
         ("rpc_server::sync_all_backends(", 'lab::Span sync("server_sync");'),
-        ("rpc_server::graph_compute(", 'lab::Span graph("server_graph");'),
-        ("rpc_server::graph_recompute(", 'lab::Span graph("server_recompute");'),
+        ("rpc_server::graph_compute(", 'lab::Span graph_span("server_graph");'),
+        ("rpc_server::graph_recompute(", 'lab::Span graph_span("server_recompute");'),
         ("rpc_dispatcher::send(", 'lab::Span wait("dispatch_wait", rpc_cmd_name(cmd), input_size + payload_size);'),
         ("rpc_dispatcher::synchronize(", 'lab::Span wait("dispatch_barrier");'),
         ("ggml_backend_rpc_buffer_set_tensor(", 'lab::Span transfer("rpc_set", tensor->name, size);'),
@@ -75,6 +75,8 @@ def replace(text, old, new):
     return text.replace(old, new)
 
 for file, functions in edits.items():
+    if sys.argv[2:] == ["--resume"] and not file.endswith("ggml-rpc.cpp"):
+        continue
     path = root / file
     source = path.read_text()
     for signature, insert in functions:
@@ -92,6 +94,8 @@ for file, functions in edits.items():
             source = replace(source, line + "\n" + sync, '    {\n        lab::Span submit("copy_submit", tensor->name, size);\n    ' + line + '\n    }\n    lab::Span wait("copy_sync", tensor->name, size);\n' + sync)
     path.write_text('#include "lab_timing.h"\n' + source)
     (path.parent / "lab_timing.h").write_text(header)
+if sys.argv[2:] == ["--resume"]:
+    sys.exit(0)
 bench = root / "tools/llama-bench/llama-bench.cpp"
 source = bench.read_text()
 anchor = "        batch.add(token, pos++, 0, true);"

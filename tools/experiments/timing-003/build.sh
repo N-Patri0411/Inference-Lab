@@ -8,10 +8,16 @@ revision=5595b906da7fe0e9b60bdfa70ad657db6ca9e230
 dst="$HOME/inference-lab-deps/llama-timing-003"
 export PATH=/usr/local/cuda-12.8/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 git -C "$source_repo" cat-file -e "$revision^{commit}"
-mkdir "$dst"
-git -C "$source_repo" archive "$revision" | tar -x -C "$dst"
+if [[ ${4:-} == --resume ]]; then
+  [[ $(cat "$dst/source-revision.txt") == "$revision" ]]
+  [[ -f "$dst/instrument.sha256" ]]
+  git -C "$source_repo" archive "$revision" ggml/src/ggml-rpc/ggml-rpc.cpp | tar -x -C "$dst"
+else
+  mkdir "$dst"
+  git -C "$source_repo" archive "$revision" | tar -x -C "$dst"
+fi
 cd "$dst"
-python3 "$tools/instrument.py" "$dst"
+python3 "$tools/instrument.py" "$dst" "${4:-}"
 sha256sum "$tools/instrument.py" >instrument.sha256
 printf '%s\n' "$revision" >source-revision.txt
 cmake -S . -B build -DGGML_CUDA=ON -DGGML_RPC=ON -DGGML_RPC_RDMA=OFF -DLLAMA_CURL=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_COMPILER=/usr/local/cuda-12.8/bin/nvcc -DCMAKE_CUDA_ARCHITECTURES="$architecture" >configure.log 2>&1
