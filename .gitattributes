@@ -1,0 +1,2 @@
+tools/experiments/timing-003/*.sh text eol=lf
+tools/experiments/timing-003/*.py text eol=lf
