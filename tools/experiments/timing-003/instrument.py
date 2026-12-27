@@ -47,7 +47,7 @@ edits = {
         ("ggml_backend_cuda_set_tensor_async(", 'lab::Span copy("h2d_async", tensor->name, size);'),
         ("ggml_backend_cuda_get_tensor_async(", 'lab::Span copy("d2h_async", tensor->name, size);'),
         ("ggml_backend_cuda_synchronize(", 'lab::Span sync("cuda_sync");'),
-        ("ggml_backend_cuda_graph_compute(", 'lab::Span graph("cuda_submit");'),
+        ("ggml_backend_cuda_graph_compute(", 'lab::Span graph_span("cuda_submit");'),
     ],
     "ggml/src/ggml-backend.cpp": [
         ("ggml_backend_tensor_copy(", 'lab::Span transfer("backend_copy", src->name, ggml_nbytes(src));'),
@@ -75,7 +75,7 @@ def replace(text, old, new):
     return text.replace(old, new)
 
 for file, functions in edits.items():
-    if sys.argv[2:] == ["--resume"] and not file.endswith("ggml-rpc.cpp"):
+    if sys.argv[2:] == ["--resume"] and not file.endswith(("ggml-rpc.cpp", "ggml-cuda.cu")):
         continue
     path = root / file
     source = path.read_text()

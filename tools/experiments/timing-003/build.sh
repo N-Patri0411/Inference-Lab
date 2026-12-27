@@ -11,7 +11,7 @@ git -C "$source_repo" cat-file -e "$revision^{commit}"
 if [[ ${4:-} == --resume ]]; then
   [[ $(cat "$dst/source-revision.txt") == "$revision" ]]
   [[ -f "$dst/instrument.sha256" ]]
-  git -C "$source_repo" archive "$revision" ggml/src/ggml-rpc/ggml-rpc.cpp | tar -x -C "$dst"
+  git -C "$source_repo" archive "$revision" ggml/src/ggml-rpc/ggml-rpc.cpp ggml/src/ggml-cuda/ggml-cuda.cu | tar -x -C "$dst"
 else
   mkdir "$dst"
   git -C "$source_repo" archive "$revision" | tar -x -C "$dst"
