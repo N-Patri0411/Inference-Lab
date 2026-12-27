@@ -9,6 +9,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("log", type=Path)
 parser.add_argument("--steps", type=int, default=64)
 parser.add_argument("--repetitions", type=int, default=12)
+parser.add_argument("--activation-bytes", type=int, default=3584)
 args = parser.parse_args()
 events = []
 with args.log.open(errors="replace") as source:
@@ -52,8 +53,8 @@ for number, (start, end) in enumerate(windows):
             key = kind
             if kind in ("dispatch_io", "dispatch_wait", "server_command"):
                 key += "." + name
-            if kind in ("rpc_set", "rpc_get", "h2d", "d2h", "backend_copy") and size == 3584:
-                key += ".3584B"
+            if kind in ("rpc_set", "rpc_get", "h2d", "d2h", "backend_copy") and size == args.activation_bytes:
+                key += f".{size}B"
             metrics[key][number] = metrics[key].get(number, 0) + b - a
         event = next(iterator, None)
 

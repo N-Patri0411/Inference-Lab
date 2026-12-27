@@ -1,5 +1,31 @@
 # Diagnostic 003 — CPU, memory and GPU waits
 
+## Larger model variant
+
+For Qwen2.5-14B-Instruct Q5_K_M use run ID `distributed-diagnostic-003-14b` throughout, including the Windows directory and all summary paths. Use the same timing build, trusted Ethernet checks and collectors. Only the PC needs the three model shards from [Qwen's pinned release](https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF/tree/b466e1f8c07172155743e8e1307507d8a4f91fbd), Apache-2.0. The PC verifies the three SHA-256 hashes in qwen14.sha256. The worker receives its assigned weights over RPC.
+
+The [model configuration](https://huggingface.co/Qwen/Qwen2.5-14B-Instruct/raw/main/config.json) has 48 transformer blocks. The 18/6 proportion gives 36 PC blocks and 12 laptop blocks. The pinned loader considers 49 slots including the output, so `-ts 71/27` puts the boundary at 35.5 slots. The output weight and output normalization weight are overridden to CUDA0. Check the actual placement for blocks 0–35 and 36–47. The default output slot log can still show RPC0. Verify both override messages and the 20,480-byte activation and norm reads. The laptop should report available GPU memory before launch, with its peak allocation and any errors after the run.
+
+Use these commands for the 14B variant. The laptop agent starts the worker after confirming both hosts are ready. The PC agent starts the client. The laptop agent summarizes its worker log after stopping the worker.
+
+```bash
+# Laptop
+bash tools/experiments/timing-003/worker.sh distributed-diagnostic-003-14b
+# PC
+bash tools/experiments/timing-003/client.sh distributed-diagnostic-003-14b 14b
+# Laptop after shutdown
+D="$HOME/inference-lab-results/distributed-diagnostic-003-14b/laptop"
+python3 tools/experiments/timing-003/summarize.py "$D/worker.log" --activation-bytes 20480 > "$D/timing.json"
+```
+
+For the PC weight estimate, run this from the repository root. It reads the GGUF tensor directory without allocating the model.
+
+```bash
+python3 tools/experiments/timing-003/qwen14-budget.py ~/inference-lab-deps/llama-timing-003/build/bin/libggml-base.so ~/inference-lab-models/qwen2.5-14b-instruct-q5_k_m-*.gguf
+```
+
+## Original 0.5B variant
+
 This run measures the 18/6 split of Qwen2.5-0.5B-Instruct Q4_K_M. The PC holds blocks 0–17 and the output weights. The laptop holds blocks 18–23. The PC runs 12 repetitions of 64 synthetic generation steps after one warmup. The longer capture helps the operating system samplers see sustained work. The 768 steps share a process and should be treated as repeated observations within that process.
 
 ## Setup
