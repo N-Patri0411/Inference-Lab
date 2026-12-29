@@ -85,7 +85,23 @@ At zero prefix depth, the desktop averaged 56.67 synthetic decode steps per seco
 
 I also reran the zero-depth desktop control on a clean build with batch and microbatch sizes of 128. It averaged 61.05 steps per second over three repetitions. That is a separate control. The earlier context sweep used 512 for both settings.
 
-The more interesting question is capacity. The desktop has 12,227 MiB of reported GPU memory. The 14B model used 9,505.88 MiB for GPU weights. With 16,384 allocated positions, the F16 key and value cache alone would add 3,072 MiB. That makes the minimum 12,577.88 MiB before compute buffers. The next experiment tests whether the two GPUs can accommodate this working set together.
+The more interesting question is capacity. The desktop has 12,227 MiB of reported GPU memory. The 14B model used 9,505.88 MiB for GPU weights. With 16,384 allocated positions, the F16 key and value cache alone would add 3,072 MiB. That makes the minimum 12,577.88 MiB before compute buffers. The two GPUs completed the test. The desktop allocated 7,262.43 MiB of weights, 2,304 MiB of KV and 76.75 MiB of compute buffers. The laptop allocated 2,243.45, 768 and 25 MiB respectively. Together these GPU buffers totaled 12,679.63 MiB. The desktop sampled peak was 11,701 MiB. The host retained the input embedding.
+
+| Same Q5_K_M model and 36/12 placement | Short control | Long context |
+|---|---:|---:|
+| Allocated positions | 256 | 16,384 |
+| Prefix tokens | 0 | 16,320 |
+| Measured decode steps | 192 | 192 |
+| Monotonic steps/s | 31.59 | 20.41 |
+| Median step | 31.41 ms | 41.58 ms |
+| p95 step | 33.15 ms | 47.60 ms |
+| Process duration | 28.29 s | 208.09 s |
+
+The synthetic decode rate fell by 35.4%. The first steps of the three long repetitions took 729, 459 and 264 ms. Excluding the first step from every repetition in both conditions still gave 23.75 versus 31.70 steps/s. The per-step activation and return stayed at 20 KiB each. The median RPC result interval grew from 16.10 to 24.11 ms. The interval includes time waiting for the remote computation.
+
+The long run sent 318.75 MiB of prefix activations in 128 batches. The benchmark also saved the remote KV state once and restored it twice, reading 765 MiB from the laptop and sending 1,530 MiB back. That traffic belongs to this benchmark's repeated context setup. A live request that keeps its cache in place need not perform those restores.
+
+In the third repetition the benchmark clock reported 7.313 s while the monotonic trace measured 2.910 s. The sum of the individual step spans agreed with the monotonic trace. I used the monotonic rate above and retained the benchmark's 16.08 steps/s result in the evidence. The cause of the clock disagreement remains unresolved.
 
 I also verified a Q6_K version of the model. Its 12.12 GB file includes a host-side embedding. Reading the tensor metadata gave 10,948.23 MiB of GPU weights. At 8,192 positions, the F16 cache adds 1,536 MiB, bringing the projected GPU minimum to 12,484.23 MiB. That is a second way to cross the desktop capacity limit. These are calculated budgets. Actual allocation and execution still need a two-host test.
 
@@ -97,4 +113,4 @@ On the desktop I tested the HTTPS endpoint on loopback with the smaller Qwen2.5-
 
 The [network and inference evidence](../plans/Lab_Closeout.md) includes trial counts, raw artifact locations, model identity and limitations. The [sender procedure](../../tools/experiments/tcp-004/README.md) and [correctness fixture](../../tools/experiments/correctness-005/README.md) describe the comparison. The [pinned engine](https://github.com/ggml-org/llama.cpp/tree/5595b906da7fe0e9b60bdfa70ad657db6ca9e230) warns that RPC is insecure. I used a trusted pair with a dedicated cable and scoped firewall policy. The experimental worker requires an isolated environment.
 
-**Draft status.** Awaiting capacity results and a third-device request. The tracing overhead estimate has one valid control pair. The current measurements cover synthetic decode, with startup and client latency outside the timing windows.
+**Draft status.** Awaiting laptop confirmation of the Q5 long run, Q6 capacity results and a third-device request. The tracing overhead estimate has one valid control pair. The current measurements cover synthetic decode, with startup and client latency outside the timing windows.
