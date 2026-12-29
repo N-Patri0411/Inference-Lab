@@ -59,6 +59,26 @@ The two distributed runs matched exactly across 4,866,048 logits. The desktop-on
 
 I then repeated the fixture on a clean distributed build. The prompt IDs, greedy output IDs and all 4,866,048 logits matched the grouped run byte for byte. The clean build ran without an activation capture. Three fresh benchmark processes averaged 32.24, 32.49 and 31.35 steps per second. Across 576 measured steps, the pooled rate was 31.99 steps per second. The clean runs used batch and microbatch sizes of 128 and three repetitions per process. The earlier grouped runs used 2,048 and 512 with twelve repetitions. The similar rates are useful context. A matched comparison is needed to estimate the sender effect.
 
+## Measuring the cost of observation
+
+I ran three rounds of four conditions on the same 36/12 layout, with the same laptop worker and its timing hooks disabled. Each PC process ran three measured repetitions of 64 synthetic decode steps. Batch and microbatch were both 128, with zero prefix and a 256-token context. Each condition covered 576 measured steps. Loading and warmup were outside the decode intervals.
+
+| PC condition | Round 1 ms/step | Round 2 ms/step | Round 3 ms/step | Pooled steps/s |
+|---|---:|---:|---:|---:|
+| Separate writes, timing and TCP snapshots | 30.924 | 30.375 | 32.007 | 32.15 |
+| Same, plus one-second host sampling | 31.156 | 28.947 | 29.272 | 33.57 |
+| Grouped writes, timing and TCP snapshots | 31.338 | 30.878 | 28.135 | 33.20 |
+
+The table uses monotonic repetition spans, with total steps divided by total elapsed time. All three observed runs together had 88 samples, 18 starting inside measured decode, and no command errors. The collector sampled GPU, CPU, memory, interfaces, sockets and processes. Adding it increased latency by 0.75% in the first round and reduced it by 4.70% and 8.54% in the others. The 4.40% higher pooled rate gives no reliable estimate of a causal speedup or a fixed overhead.
+
+For tracing itself, the first untraced trial took 30.892 ms per step. Enabling both timing and TCP snapshots gave 30.924 ms, an observed 0.10% increase. A launcher error left TCP snapshots enabled in the next two nominal controls. Their 386 snapshot lines per trial confirmed the configuration leak. I excluded those controls from the overhead estimate and corrected the launcher. A single valid pair leaves the full tracing overhead unresolved.
+
+Grouping reduced median write calls from 30 to 8 again. It increased latency by 1.34% and 1.66% in the first two rounds and reduced it by 12.10% in the third. The pooled rate was 3.27% higher. The median trial changed from 30.924 to 30.878 ms per step. The small and inconsistent trial differences limit the performance claim. The separate traced runs had 13 retransmissions during GET windows and two steps above 100 ms. The grouped runs had 15 retransmissions and no steps above 100 ms. Both long waits occurred in the same separate trial.
+
+One grouped repetition took 3.340 seconds according to llama-bench and 1.819 seconds according to the monotonic trace covering the same work. The benchmark uses high_resolution_clock, which aliases system_clock in this build. The trace uses steady_clock. A smaller 5.34 ms disagreement appeared in another grouped repetition. The exact cause is unresolved. Using the original benchmark samples would give 30.53 steps/s for grouped and 32.15 for separate, reversing the apparent effect. The clock disagreement is a reason to keep both records and avoid a speedup claim.
+
+[Comparison script](../../tools/experiments/closeout-007/compare.py) · [PC launcher](../../tools/experiments/closeout-007/client.sh) · [Clean worker record](../handoffs/LAPTOP_CLOSEOUT_007_CLEAN.md)
+
 ## When does the extra GPU help?
 
 At zero prefix depth, the desktop averaged 56.67 synthetic decode steps per second and the distributed pair averaged 32.63. At a 4,096-token prefix the pair averaged 28.57, about 12.4% below its zero-depth result. These are three repetitions per depth with prefix preparation outside the timed interval. The desktop-only sweep ended at 1,024 tokens.
@@ -77,4 +97,4 @@ On the desktop I tested the HTTPS endpoint on loopback with the smaller Qwen2.5-
 
 The [network and inference evidence](../plans/Lab_Closeout.md) includes trial counts, raw artifact locations, model identity and limitations. The [sender procedure](../../tools/experiments/tcp-004/README.md) and [correctness fixture](../../tools/experiments/correctness-005/README.md) describe the comparison. The [pinned engine](https://github.com/ggml-org/llama.cpp/tree/5595b906da7fe0e9b60bdfa70ad657db6ca9e230) warns that RPC is insecure. I used a trusted pair with a dedicated cable and scoped firewall policy. The experimental worker requires an isolated environment.
 
-**Draft status.** Awaiting matched grouped trials, instrumentation overhead, capacity results and a third-device request. The current measurements cover synthetic decode, with startup and client latency outside the timing windows.
+**Draft status.** Awaiting capacity results and a third-device request. The tracing overhead estimate has one valid control pair. The current measurements cover synthetic decode, with startup and client latency outside the timing windows.

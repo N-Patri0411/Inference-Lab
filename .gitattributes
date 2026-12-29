@@ -2,3 +2,5 @@ tools/experiments/timing-003/*.sh text eol=lf
 tools/experiments/timing-003/*.py text eol=lf
 tools/experiments/tcp-004/* text eol=lf
 tools/experiments/correctness-005/* text eol=lf
+tools/experiments/closeout-007/*.sh text eol=lf
+tools/experiments/capacity-006/*.sh text eol=lf

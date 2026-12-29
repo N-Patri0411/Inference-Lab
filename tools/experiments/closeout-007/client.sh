@@ -57,6 +57,7 @@ for i in "${!trials[@]}"; do
   name=${trials[$i]}
   trial="$dir/$name-$i"
   mkdir "$trial"
+  unset LAB_TCP_INFO
   export LAB_TIMING=0 LAB_RPC_SEND=separate
   if [[ "$name" == traced || "$name" == observed || "$name" == grouped ]]; then
     export LAB_TIMING=1 LAB_TCP_INFO=1
