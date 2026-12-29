@@ -57,6 +57,8 @@ For a fixed 17-token prompt I captured the activation after block 35. The prompt
 
 The two distributed runs matched exactly across 4,866,048 logits. The desktop-only run produced different logits, with a mean absolute difference of 0.04046 and a maximum of 0.31692. All three runs selected the same 32 greedy output tokens. One prompt is a useful regression test with limited coverage.
 
+I then repeated the fixture on a clean distributed build. The prompt IDs, greedy output IDs and all 4,866,048 logits matched the grouped run byte for byte. The clean build ran without an activation capture. Three fresh benchmark processes averaged 32.24, 32.49 and 31.35 steps per second. Across 576 measured steps, the pooled rate was 31.99 steps per second. The clean runs used batch and microbatch sizes of 128 and three repetitions per process. The earlier grouped runs used 2,048 and 512 with twelve repetitions. The similar rates are useful context. A matched comparison is needed to estimate the sender effect.
+
 ## When does the extra GPU help?
 
 At zero prefix depth, the desktop averaged 56.67 synthetic decode steps per second and the distributed pair averaged 32.63. At a 4,096-token prefix the pair averaged 28.57, about 12.4% below its zero-depth result. These are three repetitions per depth with prefix preparation outside the timed interval. The desktop-only sweep ended at 1,024 tokens.
@@ -75,4 +77,4 @@ On the desktop I tested the HTTPS endpoint on loopback with the smaller Qwen2.5-
 
 The [network and inference evidence](../plans/Lab_Closeout.md) includes trial counts, raw artifact locations, model identity and limitations. The [sender procedure](../../tools/experiments/tcp-004/README.md) and [correctness fixture](../../tools/experiments/correctness-005/README.md) describe the comparison. The [pinned engine](https://github.com/ggml-org/llama.cpp/tree/5595b906da7fe0e9b60bdfa70ad657db6ca9e230) warns that RPC is insecure. I used a trusted pair with a dedicated cable and scoped firewall policy. The experimental worker requires an isolated environment.
 
-**Draft status.** Awaiting the matched upstream comparison, instrumentation overhead, capacity results and a third-device request. The current measurements cover synthetic decode, with startup and client latency outside the timing windows.
+**Draft status.** Awaiting matched grouped trials, instrumentation overhead, capacity results and a third-device request. The current measurements cover synthetic decode, with startup and client latency outside the timing windows.

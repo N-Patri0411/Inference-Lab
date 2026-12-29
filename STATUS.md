@@ -18,7 +18,7 @@ The layer-based lab is ready to pause. The unmodified distributed baseline and t
 
 ## Current next action
 
-Follow the [Phase 0–7 execution plan](docs/plans/Phase_0_to_7_Execution.md). Reviewed [laptop preflight](docs/handoffs/LAPTOP_CLOSEOUT_007_READINESS.md) and corrected the [clean worker path](docs/handoffs/PC_CLOSEOUT_007.md). Both routes are direct. Laptop CUDA reported 3290 MiB free. The harmless listener checks passed. Next run the clean worker session after the laptop confirms listener cleanup and build identity. Phase 1 networking is operationally complete. The owner paused R01 and cluster feature planning until the original lab closes. The future release targets two Ubuntu WSL 2 compute hosts and a third device as a client.
+Follow the [Phase 0–7 execution plan](docs/plans/Phase_0_to_7_Execution.md). Reviewed [laptop preflight](docs/handoffs/LAPTOP_CLOSEOUT_007_READINESS.md) and corrected the [clean worker path](docs/handoffs/PC_CLOSEOUT_007.md). Both routes are direct. Laptop CUDA reported 3290 MiB free. The harmless listener checks passed. Clean 14B reference complete. Next verify clean shutdown and run the matched timing session with the laptop agent. Phase 1 networking is operationally complete. The owner paused R01 and cluster feature planning until the original lab closes. The future release targets two Ubuntu WSL 2 compute hosts and a third device as a client.
 
 [Lab closeout](docs/plans/Lab_Closeout.md) records article evidence, the capacity study and the client routing plan. The PC verified the Q5_K_M shards and calculated a 12,577.88 MiB GPU lower bound at context 16,384. The actual distributed test awaits current laptop preflight and verified isolation. The PC route changed from Wi-Fi back to direct Ethernet during a rejection check. An unintended benchmark launch was stopped before any result. The launcher now requires explicit confirmation and passed simulated rejection checks. No client endpoint was exposed.
 
@@ -41,6 +41,10 @@ New clean PC-only 14B control at batch and microbatch 128 yielded 61.05 syntheti
 ### Closeout 007 access checks
 
 2026-12-29 19:19 UTC. PC WSL verified direct routes. TCP to the harmless listener at the GPU laptop Wi-Fi address from PC Wi-Fi timed out after 4.004 s. The Ethernet connection to the same port returned rpc-preflight-ack and EOF. This verifies the two tested paths only. Use Ethernet-only RPC under the existing trusted-host assumption. No rule changes. Third device selected its Wi-Fi address for the PC, but ICMP timed out. HTTPS remains pending approval and testing.
+
+### Closeout 007 clean distributed baseline
+
+PC clean upstream 5595b90, Qwen2.5-14B Q5_K_M. Verified all three model hashes, clean RPC library, CUDA0 blocks 0–35, RPC0 36–47, output and norm weights on CUDA0. Three fresh processes, each three measured 64-step synthetic decode repetitions, batch and microbatch 128, context 256, zero prefix. Trial rates 32.239425, 32.492377 and 31.347549 steps/s. Pooled 576 steps at 31.986 steps/s and 31.264 ms/step. Process durations including load and warmup 28.818, 27.810 and 28.131 s. The clean distributed fixture matched the earlier grouped run byte for byte on 17 prompt IDs, 32 greedy output IDs and 4,866,048 logits. No activation capture on the clean path. Private evidence in ~/inference-lab-results/closeout-007-clean/pc with evidence.sha256. Await clean laptop shutdown and timing readiness. Historical grouped rates 32.282 and 32.051 used 2048/512 batch settings and 12 repetitions. Use the matched follow-up for performance comparisons.
 
 ## Session update template
 - Date/time and time zone:
