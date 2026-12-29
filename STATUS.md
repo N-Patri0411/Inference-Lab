@@ -18,7 +18,7 @@ The layer-based lab is ready to pause. The unmodified distributed baseline and t
 
 ## Current next action
 
-Follow the [Phase 0–7 execution plan](docs/plans/Phase_0_to_7_Execution.md). Reviewed [laptop preflight](docs/handoffs/LAPTOP_CLOSEOUT_007_READINESS.md) and corrected the [clean worker path](docs/handoffs/PC_CLOSEOUT_007.md). Both routes are direct. Next verify the harmless listener on both paths before RPC. Laptop CUDA reported 3290 MiB free. The wider Hyper-V allow rule requires a fresh isolation check. Phase 1 networking is operationally complete. The owner paused R01 and cluster feature planning until the original lab closes. The future release targets two Ubuntu WSL 2 compute hosts and a third device as a client.
+Follow the [Phase 0–7 execution plan](docs/plans/Phase_0_to_7_Execution.md). Reviewed [laptop preflight](docs/handoffs/LAPTOP_CLOSEOUT_007_READINESS.md) and corrected the [clean worker path](docs/handoffs/PC_CLOSEOUT_007.md). Both routes are direct. Laptop CUDA reported 3290 MiB free. The harmless listener checks passed. Next run the clean worker session after the laptop confirms listener cleanup and build identity. Phase 1 networking is operationally complete. The owner paused R01 and cluster feature planning until the original lab closes. The future release targets two Ubuntu WSL 2 compute hosts and a third device as a client.
 
 [Lab closeout](docs/plans/Lab_Closeout.md) records article evidence, the capacity study and the client routing plan. The PC verified the Q5_K_M shards and calculated a 12,577.88 MiB GPU lower bound at context 16,384. The actual distributed test awaits current laptop preflight and verified isolation. The PC route changed from Wi-Fi back to direct Ethernet during a rejection check. An unintended benchmark launch was stopped before any result. The launcher now requires explicit confirmation and passed simulated rejection checks. No client endpoint was exposed.
 
@@ -37,6 +37,10 @@ The PC direct Ethernet route was present. The current user has no effective capa
 The Q6_K model download passed the pinned SHA-256 check. The GGUF metadata confirms 48 blocks, width 5120, 40 attention heads and 8 KV heads. Its 10,948.23 MiB of GPU weights plus 1,536 MiB F16 KV at context 8192 give 12,484.23 MiB before compute. With 10,328 MiB free on the PC and the historical 3,290 MiB laptop reading, 37/11 leaves 565.16 and 568.62 MiB respectively before overhead. Refresh both readings before choosing a split. This is a forecast, not a completed run. The private PC evidence includes q6-estimates.txt.
 
 New clean PC-only 14B control at batch and microbatch 128 yielded 61.05 synthetic steps/s across three 64-step repetitions. The small model HTTPS loopback check returned 401 without a key, 200 with a key, first text in 111.35 ms and completion in 189.70 ms. The certificate check rejected a wrong fingerprint. No LAN listener was opened. See the [article draft](docs/article/Distributed_Inference_Network_Study.md).
+
+### Closeout 007 access checks
+
+2026-12-29 19:19 UTC. PC WSL verified direct routes. TCP to the harmless listener at the GPU laptop Wi-Fi address from PC Wi-Fi timed out after 4.004 s. The Ethernet connection to the same port returned rpc-preflight-ack and EOF. This verifies the two tested paths only. Use Ethernet-only RPC under the existing trusted-host assumption. No rule changes. Third device selected its Wi-Fi address for the PC, but ICMP timed out. HTTPS remains pending approval and testing.
 
 ## Session update template
 - Date/time and time zone:
