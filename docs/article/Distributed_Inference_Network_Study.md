@@ -103,7 +103,7 @@ The long run sent 318.75 MiB of prefix activations in 128 batches. The benchmark
 
 In the third repetition the benchmark clock reported 7.313 s while the monotonic trace measured 2.910 s. The sum of the individual step spans agreed with the monotonic trace. I used the monotonic rate above and retained the benchmark's 16.08 steps/s result in the evidence. The cause of the clock disagreement remains unresolved.
 
-I also verified a Q6_K version of the model. Its 12.12 GB file includes a host-side embedding. Reading the tensor metadata gave 10,948.23 MiB of GPU weights. At 8,192 positions, the F16 cache adds 1,536 MiB, bringing the projected GPU minimum to 12,484.23 MiB. That is a second way to cross the desktop capacity limit. These are calculated budgets. Actual allocation and execution still need a two-host test.
+I also verified a Q6_K version of the model. Its 12.12 GB file includes a host-side embedding. Reading the tensor metadata gave 10,948.23 MiB of GPU weights. At 8,192 positions, the F16 cache adds 1,536 MiB, bringing the projected GPU minimum to 12,484.23 MiB. That is a second way to cross the desktop capacity limit. The Q6_K short control used the same 36/12 split and 256-token context as the Q5_K_M short control. In three repetitions of 64 synthetic steps, Q6_K averaged 27.98 steps/s versus 31.59 for Q5_K_M. Both transferred 20 KiB in each direction per step. The 11.4% rate difference comes from one session per quantization. The 8,192-token run remains pending.
 
 ## Testing the client path
 
