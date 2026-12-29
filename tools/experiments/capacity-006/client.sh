@@ -60,7 +60,7 @@ python3 "$timing/../capture-inference-metrics.py" --run-id "$run" --host-label p
   --interface "$iface" --peer "$peer" --output-dir "$dir/metrics" --duration 900 >collector.log 2>&1 &
 collector=$!
 cleanup() {
-  for pid in "${pressure:-}" "$collector"; do
+  for pid in "${pressure:-}" "${watchdog:-}" "$collector"; do
     if [[ -n "$pid" ]]; then kill -TERM "$pid" 2>/dev/null || true; fi
   done
   wait || true
@@ -76,10 +76,21 @@ args=(-m "$model" --rpc "$peer:50052" -dev CUDA0/RPC0 -sm layer -ts "$split"
 printf '%q ' "$bin" "${args[@]}" >command.txt
 date -u --iso-8601=ns >start.utc
 LAB_TIMING=1 timeout -k 5s 600s "$bin" "${args[@]}" >bench.json 2>client.log &
-bench=$!
+watchdog=$!
+# GNU timeout owns the child. Sample the benchmark process, not its supervisor.
+bench=
+for attempt in {1..50}; do
+  children=$(cat "/proc/$watchdog/task/$watchdog/children")
+  bench=${children%% *}
+  if [[ -n "$bench" && $(cat "/proc/$bench/comm") == llama-bench ]]; then break; fi
+  sleep 0.1
+done
+[[ -n "$bench" && $(cat "/proc/$bench/comm") == llama-bench ]]
+printf '%s\n' "$bench" >benchmark.pid
 python3 "$timing/pressure.py" pressure.jsonl "$bench" >pressure.log 2>&1 &
 pressure=$!
-wait "$bench"
+wait "$watchdog"
+watchdog=
 date -u --iso-8601=ns >bench-stop.utc
 python3 "$timing/summarize.py" client.log --activation-bytes 20480 --repetitions 3 >timing.json
 python3 - "$blocks" "$depth" <<'PY'
@@ -102,5 +113,13 @@ for name in ("output.weight", "output_norm.weight"):
 contexts = re.findall(r"llama_context: n_ctx\s+=\s*(\d+)", log)
 if not contexts or int(contexts[-1]) != max(256, depth + 64):
     raise SystemExit("Unexpected allocated context")
-print(f"Verified {blocks}/{48-blocks}, PC output, context {contexts[-1]}, {row['avg_ts']:.2f} steps/s")
+spans = [line.split() for line in log.splitlines() if line.startswith("LAB ") and " repetition " in line]
+if len(spans) != 3:
+    raise SystemExit("Missing monotonic decode spans")
+elapsed = [int(span[2]) - int(span[1]) for span in spans]
+summary = {"context": int(contexts[-1]), "pc_blocks": blocks, "laptop_blocks": 48 - blocks,
+           "monotonic_ns": elapsed, "benchmark_ns": row["samples_ns"],
+           "monotonic_steps_per_s": 192e9 / sum(elapsed)}
+Path("decode.json").write_text(json.dumps(summary, indent=2) + "\n")
+print(f"Verified {blocks}/{48-blocks}, PC output, context {contexts[-1]}, {summary['monotonic_steps_per_s']:.2f} monotonic steps/s")
 PY
