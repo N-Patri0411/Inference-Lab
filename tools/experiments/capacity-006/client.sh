@@ -18,8 +18,8 @@ case "$blocks" in
   *) echo "Expected 36, 37 or 38 PC blocks" >&2; exit 2 ;;
 esac
 case "$depth" in
-  0|16320) ;;
-  *) echo "Expected prefix 0 or 16320" >&2; exit 2 ;;
+  0|8128|16320) ;;
+  *) echo "Expected prefix 0, 8128 or 16320" >&2; exit 2 ;;
 esac
 if [[ ${4:-} != --confirmed-isolation ]]; then
   echo "Blocked. Confirm both hosts, free VRAM, listener isolation and worker readiness first." >&2
@@ -35,7 +35,17 @@ fi
 iface=$(awk '{print $3}' <<<"$route")
 [[ $(id -u) != 0 && -x "$bin" ]]
 [[ $(cat "$build/source-revision.txt") == 5595b906da7fe0e9b60bdfa70ad657db6ca9e230 ]]
-model="$HOME/inference-lab-models/qwen2.5-14b-instruct-q5_k_m-00001-of-00003.gguf"
+case "${5:-q5}" in
+  q5)
+    model="$HOME/inference-lab-models/qwen2.5-14b-instruct-q5_k_m-00001-of-00003.gguf"
+    manifest="$timing/qwen14.sha256"
+    ;;
+  q6)
+    model="$HOME/inference-lab-models/Qwen2.5-14B-Instruct-Q6_K.gguf"
+    manifest="$tools/qwen14-q6.sha256"
+    ;;
+  *) exit 2 ;;
+esac
 dir="$HOME/inference-lab-results/$run/pc"
 mkdir -p "$HOME/inference-lab-results/$run"
 mkdir "$dir"
@@ -44,7 +54,7 @@ unset GGML_RPC_DEBUG LAB_TCP_INFO LAB_RPC_SEND LAB_ACTIVATION_FILE
 export LD_LIBRARY_PATH="$build/build/bin"
 printf '%s\n' "$route" >route.txt
 sha256sum "$bin" "$build"/build/bin/libggml-{cuda,rpc}.so.1 >build.sha256
-(cd "$(dirname "$model")" && sha256sum -c "$timing/qwen14.sha256") >model-check.txt
+(cd "$(dirname "$model")" && sha256sum -c "$manifest") >model-check.txt
 nvidia-smi --query-gpu=name,driver_version,memory.total,memory.free --format=csv >gpu-before.csv
 python3 "$timing/../capture-inference-metrics.py" --run-id "$run" --host-label pc \
   --interface "$iface" --peer "$peer" --output-dir "$dir/metrics" --duration 900 >collector.log 2>&1 &
@@ -65,7 +75,7 @@ args=(-m "$model" --rpc "$peer:50052" -dev CUDA0/RPC0 -sm layer -ts "$split"
       -b 128 -ub 128 -r 3 -v --progress -o json --offline)
 printf '%q ' "$bin" "${args[@]}" >command.txt
 date -u --iso-8601=ns >start.utc
-LAB_TIMING=1 "$bin" "${args[@]}" >bench.json 2>client.log &
+LAB_TIMING=1 timeout -k 5s 600s "$bin" "${args[@]}" >bench.json 2>client.log &
 bench=$!
 python3 "$timing/pressure.py" pressure.jsonl "$bench" >pressure.log 2>&1 &
 pressure=$!

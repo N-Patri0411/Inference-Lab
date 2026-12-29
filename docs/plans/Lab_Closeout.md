@@ -42,7 +42,7 @@ At 4,096 tokens, distributed throughput was 12.4% lower than at zero depth. This
 
 ### Before publication
 
-- Preserve sanitized tables, exact commands, model and source revisions, per-run manifests, raw file checksums and an explanation of how timings were derived. Reconcile the original network captures with the handoffs before including proxy figures.
+- Preserve sanitized tables, exact commands, model and source revisions, per-run manifests, raw file checksums and an explanation of how timings were derived. Network captures reconciled. The PC evidence index is in the private closeout-FzpHAd folder. Proxy warmup senders reached 388.935 and 734 Mbit/s, with a separate 408.643 Mbit/s forward diagnostic.
 - Separate startup, loading, prefill, first-token latency, decode and request completion. Collect a real client trace. Report observer overhead using matched instrumented and minimally instrumented runs or explicitly limit the claims to observed configurations.
 - Confirm clock and sampling limitations. Use event IDs and local monotonic intervals. Keep warmup, measured samples and startup traffic separate.
 - Verify the two new results below, then review the article against its evidence. Avoid claims of a universal speedup, packet-count reduction or root cause.
@@ -61,7 +61,7 @@ At 4,096 tokens, distributed throughput was 12.4% lower than at zero depth. This
 
 A prior PC compute allocation alone was about 307 MiB at batch 512. Start with a smaller batch and remeasure the actual buffers. Prefer 36/12 if the laptop has enough headroom. Re-evaluate 37/11 if it does not. Avoid a full-offload PC-only launch predicted to exceed total VRAM. Record that outcome as a preflight rejection. A PC-only CPU-offload comparison requires explicit placement and separate reporting.
 
-**Additional model candidate.** [Qwen2.5-14B-Instruct Q6_K](https://huggingface.co/bartowski/Qwen2.5-14B-Instruct-GGUF/blob/05244aa5d871c661c80082a15d3bce44714d068d/Qwen2.5-14B-Instruct-Q6_K.gguf) is a different quantization of the same architecture. The [registry metadata](https://huggingface.co/api/models/bartowski/Qwen2.5-14B-Instruct-GGUF?blobs=true) lists 12,124,684,416 bytes, about 11.29 GiB. At an 8,192-token context, the expected F16 KV size is 1,536 MiB. Inspect the actual GPU weights before claiming a threshold. The download is pending. SHA-256 expected 18cd6b7d5feb00c57ff81ede8f2164ffd86be90dbee9c05bf09ded1ab179740d. This isolates quantization and memory demand while keeping the architecture fixed.
+**Additional model candidate.** [Qwen2.5-14B-Instruct Q6_K](https://huggingface.co/bartowski/Qwen2.5-14B-Instruct-GGUF/blob/05244aa5d871c661c80082a15d3bce44714d068d/Qwen2.5-14B-Instruct-Q6_K.gguf) is a different quantization of the same architecture. The [registry metadata](https://huggingface.co/api/models/bartowski/Qwen2.5-14B-Instruct-GGUF?blobs=true) lists 12,124,684,416 bytes, about 11.29 GiB. At an 8,192-token context, the expected F16 KV size is 1,536 MiB. Download verified. Measured GGUF tensor metadata gives 10,948.23 MiB of GPU weights, plus a 609.08 MiB host embedding. The GPU lower bound is 12,484.23 MiB at context 8,192. A 37/11 split gives minima of 9,762.84 MiB and 2,721.38 MiB before compute. Recheck available memory and verify actual placement during the run. SHA-256 expected 18cd6b7d5feb00c57ff81ede8f2164ffd86be90dbee9c05bf09ded1ab179740d. This isolates quantization and memory demand while keeping the architecture fixed.
 
 **Run gates.** Reconnect Ethernet. Verify both live routes, scoped Windows and Hyper-V rules, listener isolation, free memory and matching builds. The PC first routed the laptop address via Wi-Fi while Ethernet was disconnected. Ethernet later came up and the route returned to the direct interface. RPC remains gated on the laptop and isolation checks. Ask the laptop agent to check readiness without starting a listener. Confirm the selected split and headroom before starting the worker.
 
@@ -81,13 +81,15 @@ bash tools/experiments/capacity-006/client.sh capacity-006-short 36 0 --confirme
 bash tools/experiments/capacity-006/client.sh capacity-006-long 36 16320 --confirmed-isolation
 ```
 
+For the Q6_K candidate use the same procedure with a new run ID and append q6 after --confirmed-isolation. The 8,192-token test uses prefix 8128. Recheck both memory budgets first.
+
 The client records run-specific evidence and verifies the actual context and layer placement. Its timings cover measured decode. Use the raw worker log for prefix analysis. The previous worker summarizer assumes a decode-only command sequence and should not be applied blindly to the prefix.
 
 ## 3. Third-device routing
 
 **Proposed path.** Client on the trusted Wi-Fi LAN → authenticated HTTPS endpoint on the PC → local inference service → dedicated Ethernet RPC worker on the laptop. Response returns through the PC to the same client connection. Keep the inference service on loopback behind the client endpoint. No IP forwarding or bridge is necessary. For the initial test, use one active request and a single loaded model.
 
-The PC currently has a Public Wi-Fi profile, disabled IPv4 forwarding on Wi-Fi and Ethernet, and no built llama-server binary in the timing build. Recheck live state. The client device, network trust, authentication and certificate handling need review before exposure. Do not share RPC or a general management endpoint with the client. No new firewall rules or listeners were created.
+The PC currently has a Public Wi-Fi profile and disabled IPv4 forwarding on Wi-Fi and Ethernet. The clean build now includes llama-server. A local authenticated HTTPS test succeeded on the 0.5B model. The client rejected a mismatched certificate fingerprint in a separate offline check. Recheck live state. The client device, network trust, authentication and certificate handling need review before exposure. Do not share RPC or a general management endpoint with the client. No new firewall rules or listeners were created.
 
 1. Validate a loopback inference request on the PC. Build the pinned server separately from the experiment binaries. Confirm the upstream RPC warning and isolation before remote execution.
 2. With operator approval, expose only the chosen client endpoint to the authorized device. Restrict address, interface and port. Check both host and Hyper-V policy where applicable. Test a harmless listener first. A ping establishes ICMP reachability only.

@@ -32,6 +32,12 @@ The PC verified the clean source at 5595b906da7fe0e9b60bdfa70ad657db6ca9e230, th
 
 The PC direct Ethernet route was present. The current user has no effective capabilities and cannot inspect the TCP retransmission tracepoint. Use TCP_INFO unless authorized tracing becomes available. No live RPC started. Await updated laptop evidence before launching any worker. The matched study measures PC overhead only, with the timing worker held constant and its own hooks disabled.
 
+### Capacity and HTTPS preparation
+
+The Q6_K model download passed the pinned SHA-256 check. The GGUF metadata confirms 48 blocks, width 5120, 40 attention heads and 8 KV heads. Its 10,948.23 MiB of GPU weights plus 1,536 MiB F16 KV at context 8192 give 12,484.23 MiB before compute. With 10,328 MiB free on the PC and the historical 3,290 MiB laptop reading, 37/11 leaves 565.16 and 568.62 MiB respectively before overhead. Refresh both readings before choosing a split. This is a forecast, not a completed run. The private PC evidence includes q6-estimates.txt.
+
+New clean PC-only 14B control at batch and microbatch 128 yielded 61.05 synthetic steps/s across three 64-step repetitions. The small model HTTPS loopback check returned 401 without a key, 200 with a key, first text in 111.35 ms and completion in 189.70 ms. The certificate check rejected a wrong fingerprint. No LAN listener was opened. See the [article draft](docs/article/Distributed_Inference_Network_Study.md).
+
 ## Session update template
 - Date/time and time zone:
 - Machine / agent:

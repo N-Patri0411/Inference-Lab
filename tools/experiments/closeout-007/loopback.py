@@ -1,9 +1,10 @@
 """Run one authenticated streaming fixture on PC loopback. No remote worker."""
-from http.client import HTTPConnection
+from http.client import HTTPSConnection
 import json
 from pathlib import Path
 import secrets
 import socket
+import ssl
 import subprocess
 import tempfile
 import time
@@ -19,7 +20,13 @@ with tempfile.TemporaryDirectory() as private:
     key_path = Path(private) / "key"
     key_path.write_text(key + "\n")
     key_path.chmod(0o600)
-    args = [str(server), "--host", "127.0.0.1", "--port", str(port), "--api-key-file", str(key_path),
+    cert = Path(private) / "cert.pem"
+    private_key = Path(private) / "private.pem"
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+                    "-subj", "/CN=localhost", "-addext", "subjectAltName=IP:127.0.0.1",
+                    "-keyout", private_key, "-out", cert], check=True, stderr=subprocess.DEVNULL)
+    context = ssl.create_default_context(cafile=str(cert))
+    args = [str(server), "--ssl-cert-file", str(cert), "--ssl-key-file", str(private_key), "--no-slots", "--host", "127.0.0.1", "--port", str(port), "--api-key-file", str(key_path),
             "--no-webui", "--no-agent", "--no-webui-mcp-proxy", "--offline", "-m", str(model),
             "-dev", "CUDA0", "-ngl", "99", "-c", "512", "-np", "1"]
     start = time.monotonic()
@@ -29,7 +36,7 @@ with tempfile.TemporaryDirectory() as private:
             while time.monotonic() < deadline:
                 if process.poll() is not None:
                     raise RuntimeError("Server exited. See server.log")
-                conn = HTTPConnection("127.0.0.1", port, timeout=5)
+                conn = HTTPSConnection("127.0.0.1", port, context=context, timeout=5)
                 try:
                     conn.request("GET", "/health")
                     response = conn.getresponse()
@@ -45,13 +52,13 @@ with tempfile.TemporaryDirectory() as private:
             ready = time.monotonic()
             body = json.dumps({"messages": [{"role": "user", "content": "What does TCP do? Answer briefly."}],
                                "stream": True, "temperature": 0, "max_tokens": 32})
-            conn = HTTPConnection("127.0.0.1", port, timeout=60)
+            conn = HTTPSConnection("127.0.0.1", port, context=context, timeout=60)
             conn.request("POST", "/v1/chat/completions", body, {"Content-Type": "application/json"})
             denied = conn.getresponse().status
             conn.close()
             if denied not in (401, 403):
                 raise RuntimeError(f"Unexpected anonymous status {denied}")
-            conn = HTTPConnection("127.0.0.1", port, timeout=60)
+            conn = HTTPSConnection("127.0.0.1", port, context=context, timeout=60)
             begin = time.monotonic()
             conn.request("POST", "/v1/chat/completions", body,
                          {"Content-Type": "application/json", "Authorization": "Bearer " + key})
@@ -75,7 +82,7 @@ with tempfile.TemporaryDirectory() as private:
             conn.close()
             if first is None:
                 raise RuntimeError("Empty answer")
-            print(json.dumps({"scope": "PC loopback", "anonymous_http": denied, "authenticated_http": 200,
+            print(json.dumps({"scope": "PC loopback HTTPS", "anonymous_http": denied, "authenticated_http": 200,
                               "ready_s": ready-start, "first_text_ms": (first-begin)*1000,
                               "complete_ms": (time.monotonic()-begin)*1000, "answer": "".join(chunks)}))
         finally:

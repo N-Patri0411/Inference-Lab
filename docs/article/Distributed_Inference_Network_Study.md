@@ -1,0 +1,78 @@
+# What crossed the cable when I split a 14B model across two GPUs?
+
+I connected a desktop RTX 5070 and a laptop GTX 1650 Ti over a single gigabit Ethernet cable. Both machines ran Ubuntu under WSL 2. I wanted to know how much data crossed the cable during inference and whether I could reduce the cost of sending it.
+
+The two main tensors used a small fraction of the link during generation. I also found a slow step where the desktop spent most of its time waiting for its own GPU before it sent anything to the laptop.
+
+## Establishing the network baseline
+
+I started with Windows port forwarding into WSL. The two 30-second warmups gave sender rates of 389 Mbit/s from desktop to laptop and 734 Mbit/s in reverse. A separate desktop-to-laptop diagnostic reached 409 Mbit/s. After switching both machines to mirrored networking, a single 30-second TCP stream reached 942 and 938 Mbit/s respectively. Both mirrored senders reported zero retransmissions.
+
+Those are individual observations. The comparison changed the network configuration and the forwarding path together. I could establish that mirrored networking worked well on this pair, but I couldn't isolate the mechanism behind the original slowdown.
+
+One receiver reported 1.02 Gbit/s over 27.54 seconds for the reverse test. The sender reported 938 Mbit/s over 30 seconds. I used the sender interval for the comparison and kept the disagreement in my notes.
+
+## Watching one decode step
+
+I used Qwen2.5-14B-Instruct Q5_K_M with llama.cpp. The desktop ran blocks 0–35. The laptop ran blocks 36–47. I explicitly placed the output projection and its normalization weights on the desktop.
+
+```text
+Desktop GPU                 Laptop GPU                Desktop GPU
+blocks 0–35   ── 20 KiB ──► blocks 36–47 ── 20 KiB ──► output projection
+               l_out-35                    norm
+```
+
+The two boundaries each carried 5,120 float32 values. The laptop's trace showed the corresponding GPU copies. At roughly 32 decode steps per second, the two tensors account for about 5.24 Mbit/s in each direction. That figure excludes RPC control data, TCP overhead, startup and model loading. It describes the payload I identified, not the total traffic on the interface.
+
+At 940 Mbit/s, serializing those two payloads would take roughly 0.35 ms in total. A typical measured step took about 31 ms. A sequential dependency can make a small transfer important even when the link has spare capacity. The desktop needs the laptop's result before it can finish the step.
+
+## Changing the sender
+
+The RPC sender originally wrote separate buffers for the command, length, metadata and payload. I used Linux sendmsg with a vector of buffers to submit those pieces together. The receiver still read the same TCP byte stream. My sender also advanced through the buffers when a call accepted only part of the data.
+
+In a private loopback test I forced an interrupted system call and limited each successful write to 257 bytes. A test peer received the expected 20,824 bytes across three frames. A second run closed the connection before acknowledging the frames. The client detected the missing acknowledgement. These checks cover the sender and test peer. They leave production worker recovery as a separate question.
+
+For the 14B experiment I used four fresh benchmark processes, each with 12 repetitions of 64 synthetic decode steps. Both modes used the same instrumented worker. The median number of sender calls per step fell from 30 to 8, a 73% reduction. I didn't count individual packets.
+
+| Trial | Sender | Steps/s | Median step | Maximum step | Steps above 100 ms |
+|---|---|---:|---:|---:|---:|
+| 1 | Separate | 31.75 | 30.93 ms | 224.95 ms | 2 |
+| 2 | Grouped | 32.28 | 30.83 ms | 53.07 ms | 0 |
+| 3 | Grouped | 32.05 | 30.73 ms | 200.54 ms | 1 |
+| 4 | Separate | 35.33 | 28.23 ms | 36.49 ms | 0 |
+
+The fastest trial used separate writes. The small sample of long waits leaves the effect on tail latency unresolved.
+
+## Two kinds of long wait
+
+In trial 1, the desktop waited for a reply while the laptop spent roughly 190 ms waiting for the request descriptor. Both slow steps coincided with a retransmission and duplicate SACK in the desktop socket counters. Those observations are consistent with TCP recovery. They don't identify which packet was delayed or why.
+
+In trial 3, the desktop spent 182 ms in CUDA synchronization before sending the next activation. The laptop saw a gap between requests. The corresponding GET window showed no retransmission. The trace identifies the wait location, but it doesn't identify the GPU operation that caused it.
+
+I matched events by trial, repetition and step. Each host measured elapsed time against its own monotonic clock. The two machines' timestamps were unsuitable for direct subtraction.
+
+## Checking the data
+
+For a fixed 17-token prompt I captured the activation after block 35. The prompt and the following 31 input positions produced 48 vectors, totaling 983,040 bytes. The laptop's SHA-256 matched the desktop's for both sender modes.
+
+The two distributed runs matched exactly across 4,866,048 logits. The desktop-only run produced different logits, with a mean absolute difference of 0.04046 and a maximum of 0.31692. All three runs selected the same 32 greedy output tokens. One prompt is a useful regression test with limited coverage.
+
+## When does the extra GPU help?
+
+At zero prefix depth, the desktop averaged 56.67 synthetic decode steps per second and the distributed pair averaged 32.63. At a 4,096-token prefix the pair averaged 28.57, about 12.4% below its zero-depth result. These are three repetitions per depth with prefix preparation outside the timed interval. The desktop-only sweep ended at 1,024 tokens.
+
+I also reran the zero-depth desktop control on a clean build with batch and microbatch sizes of 128. It averaged 61.05 steps per second over three repetitions. That is a separate control. The earlier context sweep used 512 for both settings.
+
+The more interesting question is capacity. The desktop has 12,227 MiB of reported GPU memory. The 14B model used 9,505.88 MiB for GPU weights. With 16,384 allocated positions, the F16 key and value cache alone would add 3,072 MiB. That makes the minimum 12,577.88 MiB before compute buffers. The next experiment tests whether the two GPUs can accommodate this working set together.
+
+I also verified a Q6_K version of the model. Its 12.12 GB file includes a host-side embedding. Reading the tensor metadata gave 10,948.23 MiB of GPU weights. At 8,192 positions, the F16 cache adds 1,536 MiB, bringing the projected GPU minimum to 12,484.23 MiB. That is a second way to cross the desktop capacity limit. These are calculated budgets. Actual allocation and execution still need a two-host test.
+
+## Testing the client path
+
+On the desktop I tested the HTTPS endpoint on loopback with the smaller Qwen2.5-0.5B model. The server rejected the anonymous request with HTTP 401. With a temporary key, the client received its first nonempty text after 111 ms and the stream finished after 190 ms. Both times came from one request on an already loaded model. The measurement starts before the client sends the request and includes connection setup. This is a local check of authentication and streaming. It gives no estimate of the latency from another device or the 14B distributed model.
+
+## Reproduction notes
+
+The [network and inference evidence](../plans/Lab_Closeout.md) includes trial counts, raw artifact locations, model identity and limitations. The [sender procedure](../../tools/experiments/tcp-004/README.md) and [correctness fixture](../../tools/experiments/correctness-005/README.md) describe the comparison. The [pinned engine](https://github.com/ggml-org/llama.cpp/tree/5595b906da7fe0e9b60bdfa70ad657db6ca9e230) warns that RPC is insecure. I used a trusted pair with a dedicated cable and scoped firewall policy. The experimental worker requires an isolated environment.
+
+**Draft status.** Awaiting the matched upstream comparison, instrumentation overhead, capacity results and a third-device request. The current measurements cover synthetic decode, with startup and client latency outside the timing windows.
