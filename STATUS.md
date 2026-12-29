@@ -58,6 +58,12 @@ Use the same 36/12 placement with PC output for the short and long controls of e
 
 At the long contexts, Q5_K_M needs at least 9,566.43 MiB PC and 3,011.45 MiB laptop. Q6_K needs at least 9,515.45 MiB PC and 2,968.78 MiB laptop. These estimates exclude compute and runtime buffers. Keep the short controls to measure actual overhead, and reassess before each long run. The PC script records the benchmark child PID and both monotonic and benchmark durations.
 
+### Capacity 006 Q5 short control
+
+PC completed capacity-006-q5-short on 2026-12-29 20:47:33–20:48:02 UTC. All three shards and build hashes verified. Direct Ethernet, 36/12 blocks, both output weights on CUDA0, allocated context 256, batch and microbatch 128. Three repetitions of 64 decode steps yielded 31.59 steps/s over 6.077 s, median 31.41 ms, p95 33.15 ms. Verified 192 measured 20,480-byte l_out-35 sends and norm returns plus warmup. PC model/KV/compute allocations 7262.43/36/38.38 MiB, laptop 2243.45/12/10.53 MiB. The PC sampled peak was 9289 MiB used against 1805 MiB minimum before launch. 31 samples, no collector errors, no Ethernet errors or drops, no WSL memory pressure increase. Interface deltas 2,361,400,624 bytes sent and 7,850,848 received include loading. Benchmark PID verified. Raw evidence and checksums in ~/inference-lab-results/capacity-006-q5-short/pc.
+
+For context 16384 add 2268 MiB PC and 756 MiB laptop KV. At 10135 MiB PC prelaunch free and the previous laptop CUDA reading of 3290 MiB, weights, KV and short compute alone would leave 530.19 and 268.02 MiB respectively. The observed PC GPU usage increase of 7484 MiB plus the KV increment would leave about 383 MiB at the prelaunch reading, before any growth in compute or other allocations. Await the laptop short-control handoff and current free memory before authorizing the long run. No long trial started.
+
 ## Session update template
 - Date/time and time zone:
 - Machine / agent:
