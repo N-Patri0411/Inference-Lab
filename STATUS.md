@@ -8,20 +8,29 @@
 - Prioritize WSL mirrored networking; the existing NAT/Windows port-proxy path is a baseline. Windows remains involved. A standalone TCP test is not the final milestone.
 - PC agent leads coordination and integration; laptop agent owns significant laptop-side work. No automatic cross-chat state sharing assumed.
 
-## Last verified historical observations
-- Ethernet: 1 Gbit/s physical link negotiated on both hosts. Windows Ethernet PC 169.254.136.77; laptop 169.254.77.253. WSL PC 172.25.24.172; laptop 172.25.126.92. All may change.
-- Port 8765 scoped firewall and port-proxy rules were configured in both directions; PC-initiated HTTP/heartbeat reached laptop WSL; laptop-initiated iperf reached PC WSL. This describes the historical proxy configuration; mirrored mode was subsequently validated bidirectionally.
-- Proxy iperf receiver: PC→laptop 488, 451, 507 Mbit/s; laptop→PC 845 Mbit/s once. Cause unknown. Two more reverse runs were planned, not recorded as done.
-- Engine pin, model, GPU VRAM/driver compatibility, secure RPC isolation, and custom transfer boundary: NOT VERIFIED. No distributed inference or engine modification has been demonstrated.
+## Current evidence and milestone
+
+The layer-based lab is ready to pause. The unmodified distributed baseline and the project-owned grouped TCP sender ran over mirrored WSL Ethernet. The historical proxy comparison is preserved below. The proxy slowdown investigation is closed.
+
+- The 14B reference placed blocks 0–35 and output on the RTX 5070 and blocks 36–47 on the GTX 1650 Ti. Measured decode steps carried 20 KiB each way. The grouped mode reduced sender calls from 30 to 8 per step.
+- Correctness 005 verified receiver hashes and matching greedy tokens for one fixture. Both distributed modes had identical logits. PC-only logits differed. The context sweep reached a 4,096-token prefix.
+- The study leaves rare-stall attribution across trials, observer overhead, real request time to first token and broader numerical correctness open. See [TCP study](docs/plans/Two_Day_Network_Study.md) and [correctness procedure](tools/experiments/correctness-005/README.md). Tensor and expert parallelism remain follow-on research.
 
 ## Current next action
-PC lead: proceed to llama.cpp and GPU/model feasibility using the mirrored network. Both mirrored directions passed a single 30-second TCP test near 1 Gbit/s. Proxy slowdown investigation closed by user; exact cause and reverse receiver timing discrepancy remain historical limitations. Assess temporary test-rule cleanup and establish RPC isolation before starting RPC.
 
-## Blockers / decisions
-- PC lead: choose an exact upstream commit and model after evidence from both hosts.
-- Laptop agent: GTX 1650 Ti with 4096 MiB is visible in WSL; verify CUDA toolchain, actual engine execution and node-specific constraints.
-- Both: establish actual secure RPC isolation; upstream warns against open-network RPC.
-- Lead: identify a pinned RPC operation carrying intermediate runtime model data and demonstrate real integration, not weights or synthetic data alone.
+Follow the [Phase 0–7 execution plan](docs/plans/Phase_0_to_7_Execution.md). Next action is [laptop preflight](docs/handoffs/PC_CLOSEOUT_007.md) and PC isolation revalidation before the matched clean and instrumented sessions. Phase 1 networking is operationally complete. The owner paused R01 and cluster feature planning until the original lab closes. The future release targets two Ubuntu WSL 2 compute hosts and a third device as a client.
+
+[Lab closeout](docs/plans/Lab_Closeout.md) records article evidence, the capacity study and the client routing plan. The PC verified the Q5_K_M shards and calculated a 12,577.88 MiB GPU lower bound at context 16,384. The actual distributed test awaits current laptop preflight and verified isolation. The PC route changed from Wi-Fi back to direct Ethernet during a rejection check. An unintended benchmark launch was stopped before any result. The launcher now requires explicit confirmation and passed simulated rejection checks. No client endpoint was exposed.
+
+## Closeout 007 — PC evidence and readiness
+
+PC private evidence in ~/inference-lab-results/closeout-FzpHAd. Network captures reconciled with the laptop records. Proxy warmup senders 388.935 and 734 Mbit/s, separate PC-to-laptop diagnostic 408.643 Mbit/s. Mirrored sender results 941.754 and 938 Mbit/s. Use sender intervals. The reverse mirrored receiver reported 27.54 seconds and 1.02 Gbit/s. No new proxy tests.
+
+The grouped sender passed the loopback byte check and the new lifecycle test. Three synthetic frames carried 20,797 payload bytes in 20,824 framed bytes. The test peer read them in 0.589 ms with forced short writes. This includes harness overhead. The test peer owns the size cap and deadline. Disconnect before acknowledgement returned failure. Production RPC timeout and cleanup behavior remain separate.
+
+The PC verified the clean source at 5595b906da7fe0e9b60bdfa70ad657db6ca9e230, the timing and correctness manifests and all three model shards. The clean 14B local fixture matched prior PC-only prompt IDs, token IDs, activation and logit bytes. The clean build now includes llama-server. The 0.5B loopback API rejected an anonymous request with HTTP 401 and returned HTTP 200 with streamed text to the authenticated client. First text 139.6 ms, completion 234.9 ms, one request. The listener closed. This was local HTTP only. No external endpoint opened.
+
+The PC direct Ethernet route was present. The current user has no effective capabilities and cannot inspect the TCP retransmission tracepoint. Use TCP_INFO unless authorized tracing becomes available. No live RPC started. Await updated laptop evidence before launching any worker. The matched study measures PC overhead only, with the timing worker held constant and its own hooks disabled.
 
 ## Session update template
 - Date/time and time zone:
