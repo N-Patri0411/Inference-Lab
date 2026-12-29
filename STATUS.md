@@ -18,7 +18,7 @@ The layer-based lab is ready to pause. The unmodified distributed baseline and t
 
 ## Current next action
 
-Follow the [Phase 0–7 execution plan](docs/plans/Phase_0_to_7_Execution.md). Next action is [laptop preflight](docs/handoffs/PC_CLOSEOUT_007.md) and PC isolation revalidation before the matched clean and instrumented sessions. Phase 1 networking is operationally complete. The owner paused R01 and cluster feature planning until the original lab closes. The future release targets two Ubuntu WSL 2 compute hosts and a third device as a client.
+Follow the [Phase 0–7 execution plan](docs/plans/Phase_0_to_7_Execution.md). Reviewed [laptop preflight](docs/handoffs/LAPTOP_CLOSEOUT_007_READINESS.md) and corrected the [clean worker path](docs/handoffs/PC_CLOSEOUT_007.md). Both routes are direct. Next verify the harmless listener on both paths before RPC. Laptop CUDA reported 3290 MiB free. The wider Hyper-V allow rule requires a fresh isolation check. Phase 1 networking is operationally complete. The owner paused R01 and cluster feature planning until the original lab closes. The future release targets two Ubuntu WSL 2 compute hosts and a third device as a client.
 
 [Lab closeout](docs/plans/Lab_Closeout.md) records article evidence, the capacity study and the client routing plan. The PC verified the Q5_K_M shards and calculated a 12,577.88 MiB GPU lower bound at context 16,384. The actual distributed test awaits current laptop preflight and verified isolation. The PC route changed from Wi-Fi back to direct Ethernet during a rejection check. An unintended benchmark launch was stopped before any result. The launcher now requires explicit confirmation and passed simulated rejection checks. No client endpoint was exposed.
 

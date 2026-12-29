@@ -5,7 +5,12 @@ umask 077
 mode=${1:?Choose clean or timing}
 [[ ${2:-} == --confirmed-isolation && $(id -u) != 0 ]]
 case "$mode" in
-  clean) root="$HOME/inference-lab-deps/llama.cpp/build-cuda" ;;
+  clean)
+    checkout="$HOME/inference-lab-deps/llama-feasibility"
+    [[ $(git -C "$checkout" rev-parse HEAD) == 5595b906da7fe0e9b60bdfa70ad657db6ca9e230 ]]
+    [[ -z $(git -C "$checkout" status --porcelain) ]]
+    root="$checkout/build-cuda-clean"
+    ;;
   timing) root="$HOME/inference-lab-deps/llama-timing-003/build" ;;
   *) exit 2 ;;
 esac
