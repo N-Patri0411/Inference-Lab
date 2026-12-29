@@ -69,19 +69,16 @@ A prior PC compute allocation alone was about 307 MiB at batch 512. Start with a
 
 **Run procedure.** Use the existing [timing collectors](../../tools/experiments/timing-003/README.md) on both hosts and a new run ID. Record actual placement and output overrides, memory allocations, GPU usage, Windows and guest memory pressure, CPU, interface counters, retransmissions, timings, errors and cleanup. For a 16,384-token context use a 16,320-token prefix and 64 decode steps. Use matched short-context controls at the same batch size. Verify actual context and any automatic fallback. Report initialization separately from prefill and decode. Save raw output on each machine. Stop the worker and verify the closed port after the test.
 
-After confirming the checks, use a fresh worker and a matched run ID for each depth. The example uses a 36/12 split. The laptop worker and PC capture run in separate terminals. Start the Windows counters on both hosts with fresh output directories. Use a separate worker session for each depth to avoid mixing the logs.
+**Session policy.** Use one bounded worker session for compatible runs, with a fresh PC run ID for each. The worker does not load a GGUF itself. Its device, binary, instrumentation and listener settings must remain compatible. Record each client start/stop interval, verify buffer release and GPU recovery, and use the ordered worker events to distinguish runs. Recheck the live Ethernet route, security boundary, memory and collector coverage before each client. Stop if a check fails. Keep the session within the collectors' 900-second window, stop it when finished and confirm port closure. Use a separate session for a different worker build or instrumentation setting.
+
+The Q5 16K test established the capacity result. Q6 8K adds a second quantization result. The Q6 short control is complete. If the owner wants the second long run, use the following commands after rechecking both machines. No new short control is required.
 
 ```bash
-# Laptop for the short control
-bash tools/experiments/timing-003/worker.sh capacity-006-short
-# PC after laptop readiness
-bash tools/experiments/capacity-006/client.sh capacity-006-short 36 0 --confirmed-isolation
-# Repeat the laptop command with capacity-006-long after cleanup.
-# PC after renewed approval and readiness
-bash tools/experiments/capacity-006/client.sh capacity-006-long 36 16320 --confirmed-isolation
+# Laptop, once for the authorized session
+bash tools/experiments/timing-003/worker.sh capacity-006-q6-long
+# PC, after laptop readiness and live checks
+bash tools/experiments/capacity-006/client.sh capacity-006-q6-long 36 8128 --confirmed-isolation q6
 ```
-
-For the Q6_K candidate use the same procedure with a new run ID and append q6 after --confirmed-isolation. The 8,192-token test uses prefix 8128. Recheck both memory budgets first.
 
 The client records run-specific evidence and verifies the actual context and layer placement. Its timings cover measured decode. Use the raw worker log for prefix analysis. The previous worker summarizer assumes a decode-only command sequence and should not be applied blindly to the prefix.
 
