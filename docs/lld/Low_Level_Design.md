@@ -1,5 +1,30 @@
 # Distributed Inference Lab: Low-Level Design
-Draft for implementation; based on HLD version 1. Selected: llama.cpp, real intermediate model data over our custom TCP component, mirrored WSL networking, unmodified baseline first. Unknowns below are deliberately assigned to the local agents and are not verified facts.
+## Implemented design • Phase 7
+
+The original experiment used the [closeout scripts](../../tools/experiments/closeout-007). The [supervisor](../../server/lab.py) now automates each host from [a shared schema](../../server/config.example.json). Keep the original scripts for replication. The new pair still needs live acceptance.
+
+### Startup and placement
+
+1. Set matching addresses, ports, context and run ID. Validate the model manifest on the PC, GPU, executable, bind address and direct route. Check isolation independently before confirming it. Start the worker first. It owns CUDA0 on the laptop and listens only on its Ethernet IP.
+2. The PC creates temporary TLS and bearer credentials, selects a loopback port and launches llama-server with one slot, batch and microbatch 128, context shifting disabled. Layer mode uses CUDA0 then RPC0 with weight ratio 71/27 and a PC output weight override. This ratio is a placement hint. Check actual assignments and context plus HTTP health within 180 seconds before exposing HTTPS.
+3. Blocks 0–35 produce the remote input. Blocks 36–47 run on the laptop with their cache. The PC projects the returned hidden state into vocabulary logits and samples. A measured single-position boundary transfer was 5,120 FP32 elements × 4 bytes = 20,480 bytes in each direction. Exclude RPC headers, weights, auxiliary tensors and batched prefill from this estimate.
+4. The default build uses upstream TCP. The [grouped sender](../../tools/experiments/tcp-004) gathers framed buffers into fewer socket calls. TCP may still segment or combine bytes. Receiver hashes and logits belong to the [correctness fixture](../../tools/experiments/correctness-005).
+
+### Request and failure contract
+
+The CLI posts alternating user and assistant turns ending in user to `/v1/chat/completions`. The gateway restricts source subnet and bearer key, accepts a fixed body up to 262,144 bytes and 65,536 content characters, and rechecks the route. These limits are independent of the 16,384 shared input and output token budget. The gateway streams server-sent events at temperature zero. History lives on the client.
+
+401 indicates invalid credentials, 400 invalid input or a backend input rejection, 503 a failed route check and 502 a backend failure before streaming. After headers, inspect completion and finish reason. A partial stream can carry HTTP 200. Stop the PC first, then the worker. Recheck routes and GPU memory before restarting. A restart requires redistributing the new profile.
+
+### Acceptance
+
+Run the [test suites](../../README.md), then validate both GPUs, denied anonymous access, authenticated streaming, a recalled follow-up, one shared run ID, client-to-gateway UUID matches and port closure. See [logging coverage](../../Logging/README.md). Correlation beyond the gateway relies on ordered evidence.
+
+---
+
+## Original implementation plan and historical acceptance gates
+
+Earlier terminology and unresolved questions below reflect the initial design. The sections above govern current operation.
 
 ## 1. Objective and acceptance gates
 Build a two-node distributed inference system with inference-driven observability. The PC is the primary coordinator and user-facing development machine; the laptop is an equally important remote execution and observation node. The baseline and temporary TCP prototype are prerequisites, not substitutes for the final integration.

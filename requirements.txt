@@ -1,0 +1,1 @@
+# Python 3.10+ standard library only. Native server prerequisites are in server/README.md.

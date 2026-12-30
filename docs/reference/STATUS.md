@@ -1,5 +1,7 @@
 # STATUS.md — current operational handoff
 
+> Historical record. See [integrated status](../../STATUS.md) and [current workflow](../handoffs/README.md) for the latest decisions.
+
 > Template populated from conversation; all IPs and service state are historical until rechecked. PC lead is the single integrator. This file is not the Notion journal.
 
 ## Mission and fixed decisions

@@ -134,4 +134,8 @@ The [network and inference evidence](../plans/Lab_Closeout.md) includes trial co
 
 I also exercised a separate HTTPS gateway on desktop loopback with the 0.5B model. It accepted a single chat request and forwarded it to a loopback-only inference server. Both rehearsals rejected anonymous requests with HTTP 401 and streamed an authenticated response with HTTP 200. First text arrived after 1,818 and 144 ms. Completion took 2,273 and 298 ms respectively. Both answers reached the 64-token cap. The variation across two requests limits the timing interpretation. Both listeners closed after each test.
 
-**Draft status.** The Q5 16K test covers the capacity question. The third-device request succeeded. The independent worker trace and shutdown checks are pending. The tracing overhead estimate has one valid control pair.
+### What the laptop independently recorded
+
+For the Windows client’s TCP question, first text arrived after 516 ms and completion after 1,922 ms. The PC reused 36 of 37 prompt positions. This is a warm example. On [worker connection 61](../handoffs/LAPTOP_CLIENT_008.md), the corresponding 47 single-position steps showed 20 KiB layer inputs, CUDA submissions, graph reuse and normalized outputs. Order, gaps and counts support the match. RPC carried no client request ID.
+
+Across six loads, 1,036 graph executions included initialization and batched prompts. The 900-sample collector covered the TCP question but ended before later chat and long prompts. The longer GPU sampler peaked at 3,153 MiB with 114 intervals above 1.5 seconds. Both services stopped and all 18 worker allocations were released. Only one tracing control pair was valid. The replacement logger needs its own overhead measurement.

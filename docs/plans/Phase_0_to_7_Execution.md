@@ -13,7 +13,7 @@ Use [HLD §17](../hld/Distributed_Inference_Lab_High_Level_Design_Revised.docx) 
 | 4 · Unmodified distributed baseline | Complete | The clean 14B reference used the 36/12 split and PC output. Three processes covered 576 measured steps at 31.99 steps/s pooled. The clean fixture matched grouped prompt IDs, output IDs and logits. The 0.5B smoke test is separate. |
 | 5 · Observability | Captures complete with limitations | Report the single valid tracing pair and the collector trials. Two controls retained TCP snapshots and were excluded from the tracing estimate. Tracepoint access was denied. Use the socket evidence and report the uncertainty. |
 | 6 · Custom integration | Real activation path demonstrated | Compare the clean upstream reference against the grouped sender under matched settings. Verify activation hashes and output parity in a separate correctness run. Test disconnect and timeout cleanup. Record the integration boundary and remaining upstream responsibilities. |
-| 7 · Extensions | Experiments complete, evidence review pending | The Q5 16K run, authenticated third-device request and interactive chat succeeded. The PC stopped the gateway. Reconcile laptop GPU evidence and shutdown, verify temporary firewall cleanup and finalize the article. |
+| 7 · Extensions | Complete | Q5 16K, authenticated third-device access and chat succeeded. [GPU evidence and worker shutdown](../handoffs/LAPTOP_CLIENT_008.md) reviewed. Gateway closed. Firewall rules retained by owner request. |
 
 ## Execution order
 

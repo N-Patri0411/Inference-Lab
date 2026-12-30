@@ -1,0 +1,13 @@
+{
+  "gateway_ip": "192.168.1.39",
+  "clients": "192.168.1.0/24",
+  "https_port": 18443,
+  "pc_ethernet": "169.254.136.77",
+  "worker_ethernet": "169.254.77.253",
+  "rpc_port": 50052,
+  "context": 16384,
+  "worker_timing": false,
+  "gateway_bin": "~/inference-lab-deps/llama.cpp/build-cuda/bin/llama-server",
+  "worker_bin": "~/inference-lab-deps/llama-feasibility/build-cuda-clean/bin/ggml-rpc-server",
+  "model_dir": "~/inference-lab-models"
+}

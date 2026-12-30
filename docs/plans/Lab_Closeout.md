@@ -1,5 +1,7 @@
 # Layer-based lab closeout and article evidence
 
+> Historical record. See [integrated status](../../STATUS.md) and [current workflow](../handoffs/README.md) for the latest decisions.
+
 Working record. The lab milestone is demonstrated. These three checks precede the next development cycle. Requirements review can proceed in parallel. The article may report a failed capacity test if the failure is documented.
 
 ## 1. Evidence checked for the article

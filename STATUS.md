@@ -14,11 +14,15 @@ The unmodified distributed baseline and the project-owned grouped TCP sender ran
 
 - The 14B reference placed blocks 0–35 and output on the RTX 5070 and blocks 36–47 on the GTX 1650 Ti. Measured decode steps carried 20 KiB each way. The grouped mode reduced sender calls from 30 to 8 per step.
 - Correctness 005 verified receiver hashes and matching greedy tokens for one fixture. Both distributed modes had identical logits. PC-only logits differed. The context sweep reached a 4,096-token prefix.
-- The study leaves rare-stall attribution across trials, observer overhead, real request time to first token and broader numerical correctness open. See [TCP study](docs/plans/Two_Day_Network_Study.md) and [correctness procedure](tools/experiments/correctness-005/README.md). Tensor and expert parallelism remain follow-on research.
+- [Phase checklist](docs/plans/Phase_0_to_7_Execution.md) closed through Phase 7 with disclosed limitations. Rare stalls, observer cost and broader numerical correctness remain research questions. Tensor and expert parallelism are follow-ons.
 
 ## Current next action
 
-**PC shutdown complete.** The gateway and llama-server exited. TCP 18443 and loopback 43976 are closed and the PC has no live RPC connection to port 50052. The session key, internal key and TLS private key were removed. PC GPU free memory recovered to 10,478 MiB. The owner should remove the two temporary Client-008 firewall rules. Await laptop shutdown and the [worker evidence handoff](docs/handoffs/PC_CLIENT_008.md) before final sign-off. The following entries describe earlier live states.
+**Both hosts stopped.** PC HTTPS 18443 and loopback 43976 closed. The [laptop report](docs/handoffs/LAPTOP_CLIENT_008.md) confirms release of all 18 allocations, RPC 50052 closed and 3,935 MiB free. Firewall rules retained by request. The authenticated Windows request reached first text in 516 ms and completed in 1,922 ms. Its trace match uses ordered events. See the [article](docs/article/Distributed_Inference_Network_Study.md).
+
+Main integrates both hosts through laptop commit 920297b. Use the [new launchers](server/README.md) for the next two-host acceptance session. Until then keep services stopped. Review the [agent workflow](docs/handoffs/README.md) before submitting new evidence.
+
+## Historical session notes • superseded by the summary above
 
 **Interactive chat active.** The gateway accepts alternating user and assistant messages. PC run ~/inference-lab-results/client-008/pc/distributed-cc820525 has the same 16K window, 36/12 layer split and session credentials. A two-turn WSL test recalled a nickname and cleared client history. Windows on the PC timed out reaching its own Wi-Fi address. Use WSL on that host. The private desktop script is ask-14b-chat.py. The laptop worker remains active. Account for this model reload in the final worker handoff.
 

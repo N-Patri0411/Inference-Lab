@@ -1,5 +1,7 @@
 # Repository and two-agent workflow guide
 
+> Historical record. See [integrated status](../../STATUS.md) and [current workflow](../handoffs/README.md) for the latest decisions.
+
 ## Purpose
 This is an implementation guide, not an already-created or synced repository. The PC is the primary coordinating node; both PC and laptop agents do substantial work. Choose repository location and remote only after verifying access and user preference; do not invent a GitHub URL or assume git/SSH authentication.
 

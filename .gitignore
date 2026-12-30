@@ -3,6 +3,11 @@
 .env.*
 !.env.example
 .venv/
+server/config.json
+**/profile.json
+*.pem
+Logging/runs/
+*.key
 __pycache__/
 *.pyc
 # Build products and local models
