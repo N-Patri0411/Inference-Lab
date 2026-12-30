@@ -8,12 +8,12 @@ Use [HLD §17](../hld/Distributed_Inference_Lab_High_Level_Design_Revised.docx) 
 |---|---|---|
 | 0 · Proxy prerequisite | Preserved | Index the available proxy captures and configuration. Keep historical findings and label any missing raw files. |
 | 1 · Mirrored networking | Operationally complete | Reconcile sender and receiver records. Publish the two 30-second sender rates, 941.754 and 938 Mbit/s, with the reverse receiver timing discrepancy and unresolved proxy mechanism. No further proxy runs. |
-| 2 · Framed TCP prerequisite | Partial | Reuse the existing grouped sender and a private loopback peer. Test exact bytes, fragmented reads, interrupted and short writes, early EOF, deadlines and invalid lengths. Record payload size, elapsed time, throughput and cleanup. Document which checks belong to the custom sender versus upstream RPC. |
+| 2 · Framed TCP prerequisite | Complete | The private loopback peer verified 20,824 framed bytes, forced short writes, interruption, fragmented reads, early EOF, length rejection, deadline and disconnect. The size limit and deadline belong to the test harness. |
 | 3 · GPU and engine feasibility | Demonstrated | Verify pinned source, build flags, dependency hashes, model shards and local CUDA evidence on both hosts. Repeat local inference only if the build or fixture changes. Recheck RPC isolation for every live session. |
-| 4 · Unmodified distributed baseline | Demonstrated on 0.5B | Establish an unmodified 14B reference on the same split and fixture as Phase 6. Record actual layer placement, output overrides, worker execution, generated IDs and benchmark results. Preserve the original smoke test separately. |
+| 4 · Unmodified distributed baseline | Complete | The clean 14B reference used the 36/12 split and PC output. Three processes covered 576 measured steps at 31.99 steps/s pooled. The clean fixture matched grouped prompt IDs, output IDs and logits. The 0.5B smoke test is separate. |
 | 5 · Observability | Captures complete with limitations | Report the single valid tracing pair and the collector trials. Two controls retained TCP snapshots and were excluded from the tracing estimate. Tracepoint access was denied. Use the socket evidence and report the uncertainty. |
 | 6 · Custom integration | Real activation path demonstrated | Compare the clean upstream reference against the grouped sender under matched settings. Verify activation hashes and output parity in a separate correctness run. Test disconnect and timeout cleanup. Record the integration boundary and remaining upstream responsibilities. |
-| 7 · Extensions | Two selected experiments | Run the over-12-GiB working-set study and the authenticated third-device question. Document actual placement, memory, network paths, latency and failures. Complete the article evidence review and close the lab. |
+| 7 · Extensions | Experiments complete, evidence review pending | The Q5 16K run, authenticated third-device request and interactive chat succeeded. The PC stopped the gateway. Reconcile laptop GPU evidence and shutdown, verify temporary firewall cleanup and finalize the article. |
 
 ## Execution order
 
