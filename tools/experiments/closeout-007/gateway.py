@@ -23,7 +23,10 @@ path = "/v1/chat/completions"
 peer = "169.254.77.253"
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("mode", choices=["local", "probe", "distributed"])
+parser.add_argument("--resume-session", type=Path, help="Private session directory with key and TLS identity")
 args = parser.parse_args()
+if args.resume_session and args.mode != "distributed":
+    parser.error("Session resumption requires distributed mode")
 local = args.mode == "local"
 host = "127.0.0.1" if local else "192.168.1.39"
 clients = ipaddress.ip_network("127.0.0.1/32" if local else "192.168.1.0/24")
@@ -34,7 +37,12 @@ identity = folder if local else base / "wifi"
 identity.mkdir(exist_ok=True)
 cert = identity / "cert.pem"
 private = identity / "private.pem"
-token = secrets.token_hex(32)
+if args.resume_session:
+    for name in ("cert.pem", "private.pem"):
+        (identity / name).write_bytes((args.resume_session / name).read_bytes())
+    token = (args.resume_session / "key").read_text()
+else:
+    token = secrets.token_hex(32)
 (folder / "key").write_text(token)
 if not cert.exists() or not private.exists():
     subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
@@ -90,8 +98,9 @@ class Gateway(BaseHTTPRequestHandler):
         if not isinstance(question, str) or not 0 < len(question) <= 256:
             self.send_error(400)
             return
+        # Let the backend stop at EOS or the remaining context capacity.
         body = json.dumps({"messages": [{"role": "user", "content": question}],
-                           "max_tokens": 64, "temperature": 0, "stream": True})
+                           "max_tokens": 64 if local else -1, "temperature": 0, "stream": True})
         upstream = HTTPConnection("127.0.0.1", port, timeout=45)
         try:
             if not local:
@@ -131,7 +140,7 @@ def start_backend(log):
     else:
         (folder / "route.txt").write_text(check_route())
         # Layer placement and weight overrides are emitted at debug level.
-        command += ["--verbosity", "5", "--rpc", peer + ":50052", "-dev", "CUDA0,RPC0", "-sm", "layer",
+        command += ["--verbosity", "5", "--no-context-shift", "--rpc", peer + ":50052", "-dev", "CUDA0,RPC0", "-sm", "layer",
                     "-ts", "71/27", "-ot", "^output(_norm)?[.]weight$=CUDA0"]
     return subprocess.Popen(command, stdout=log, stderr=log, env=dict(os.environ, LD_LIBRARY_PATH=str(root)))
 
