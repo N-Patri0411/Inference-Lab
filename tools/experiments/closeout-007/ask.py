@@ -30,12 +30,17 @@ if not args.local_test and (not args.address.is_private or args.address.is_link_
 if args.port not in range(1024, 65536) or args.port == 50052:
     parser.error("Use the approved inference API port")
 context = ssl.create_default_context(cadata=certificate)
-body = json.dumps({"messages": [{"role": "user", "content": "What does TCP do? Answer briefly."}],
-                   "temperature": 0, "stream": True, "max_tokens": 64})
+question = "What does TCP do? Answer briefly."
+if settings and sys.argv[1:2] == ["--prompt-file"]:
+    if len(sys.argv) != 3:
+        raise SystemExit("Usage: python ask-windows.py --prompt-file question.txt")
+    question = Path(sys.argv[2]).read_text(encoding="utf-8-sig")
+body = json.dumps({"messages": [{"role": "user", "content": question}],
+                   "temperature": 0, "stream": True})
 
 
 def connect():
-    conn = HTTPSConnection(str(args.address), args.port, context=context, timeout=60)
+    conn = HTTPSConnection(str(args.address), args.port, context=context, timeout=900)
     conn.connect()
     if conn.sock.getpeercert(binary_form=True) != expected:
         conn.close()

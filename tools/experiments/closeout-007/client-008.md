@@ -1,5 +1,9 @@
 # Third-device HTTPS test
 
+The distributed gateway defaults to 16,384 positions. Use `--context 512` for the original short configuration. Prompt and output share the context. The gateway accepts up to 65,536 characters and 262,144 encoded bytes. The model enforces the token limit after chat formatting. The client allows 900 seconds of socket inactivity during long prefill.
+
+For the capacity check, run `python3 context_fixture.py ledger` to generate the synthetic ledger. Save the text as UTF-8 without adding a newline. Use `python ask-windows.py --prompt-file question.txt` with the generated client. The other cases are `repeat` and `oversize`. Compare the server's prompt and generation counts, the result against ORCHID-739 and the stop reason. The original 512-position Wi-Fi result and the 16K desktop client tests are separate observations.
+
 Use the PC Wi-Fi address 192.168.1.39 on TCP 18443. The home subnet is 192.168.1.0/24. The gateway requires a session bearer key and accepts sequential streamed chat requests. Use the pinned public certificate in the generated Windows script. The backend listens on loopback with a separate key. The laptop RPC service uses the direct cable only. Review the [RPC warning](https://github.com/ggml-org/llama.cpp/blob/5595b906da7fe0e9b60bdfa70ad657db6ca9e230/tools/rpc/README.md) before startup.
 
 1. On the PC check the live Wi-Fi address, profile and firewall policies. Use elevated PowerShell to run `access.ps1 Open` with owner approval. Check the two rules in ActiveStore. In PC Ubuntu run `python3 gateway.py probe` from this directory. The harmless probe expires after four minutes. Transfer only `~/inference-lab-results/client-008/pc/wifi/ask-windows.py` to the third device. Verify the public certificate fingerprint independently.

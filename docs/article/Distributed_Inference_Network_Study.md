@@ -120,6 +120,14 @@ I sent the same question about TCP twice through the desktop HTTPS gateway. The 
 
 The client clock started just before the authenticated connection. The anonymous check returned HTTP 401 and the authenticated request returned HTTP 200. The gateway measured 1,744 ms from forwarding the Wi-Fi request to receiving the end marker. The server reported 292 ms for prompt evaluation and 1,354 ms for generation, at 33.98 tokens/s. The second request reused 36 of 37 prompt positions. The two requests therefore had different amounts of prefill work. A single pair with different cache states cannot isolate Wi-Fi overhead.
 
+### How much of the 16K window could I use through HTTPS?
+
+I restarted the desktop gateway with 16,384 positions and the same 36/12 split. The desktop and laptop allocated 2,304 and 768 MiB of KV cache respectively. The server reported roughly 996 MiB and 231 MiB free after loading. The desktop GPU monitor reported 571 MiB free at a separate sample. The two readings use different reporting paths. The laptop had the smaller margin in the server report.
+
+From the desktop I sent a synthetic HTTPS question containing a reference at the beginning, 16,000 repetitions of the word “red” and a request for the reference at the end. Chat formatting brought the input to 16,063 tokens. First text arrived at 123.40 seconds. The model repeated the filler for 321 tokens and hit the context limit at 137.21 seconds. The generation rate was 23.18 tokens/s. This established that the serving path could fill the configured window. The model failed the retrieval task.
+
+I then used a synthetic shipment ledger with the reference in the first record. The server rejected 850 records with HTTP 400 because the formatted prompt contained 19,614 tokens. With 680 records, the prompt contained 15,694 tokens. The server reused 24 positions and evaluated 15,670. First text arrived after 119.23 seconds. The model returned the correct reference, ORCHID-739, and stopped naturally after eight tokens at 119.55 seconds. These two retrieval tasks show how the input pattern can affect the result. They provide two observations of one model and configuration. The [fixture generator](../../tools/experiments/closeout-007/context_fixture.py) reproduces the inputs.
+
 ## Reproduction notes
 
 The [network and inference evidence](../plans/Lab_Closeout.md) includes trial counts, raw artifact locations, model identity and limitations. The [sender procedure](../../tools/experiments/tcp-004/README.md) and [correctness fixture](../../tools/experiments/correctness-005/README.md) describe the comparison. The [pinned engine](https://github.com/ggml-org/llama.cpp/tree/5595b906da7fe0e9b60bdfa70ad657db6ca9e230) warns that RPC is insecure. I used a trusted pair with a dedicated cable and scoped firewall policy. The experimental worker requires an isolated environment.

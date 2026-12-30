@@ -23,11 +23,13 @@ path = "/v1/chat/completions"
 peer = "169.254.77.253"
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("mode", choices=["local", "probe", "distributed"])
+parser.add_argument("--context", type=int, choices=[512, 16384], default=16384)
 parser.add_argument("--resume-session", type=Path, help="Private session directory with key and TLS identity")
 args = parser.parse_args()
 if args.resume_session and args.mode != "distributed":
     parser.error("Session resumption requires distributed mode")
 local = args.mode == "local"
+context_size = 512 if local else args.context
 host = "127.0.0.1" if local else "192.168.1.39"
 clients = ipaddress.ip_network("127.0.0.1/32" if local else "192.168.1.0/24")
 os.umask(0o077)
@@ -87,7 +89,7 @@ class Gateway(BaseHTTPRequestHandler):
             self.send_error(503)
             return
         length = self.headers.get("Content-Length", "")
-        if not length.isdecimal() or len(length) > 4 or not 0 < int(length) <= 4096:
+        if not length.isdecimal() or len(length) > 6 or not 0 < int(length) <= 262144:
             self.send_error(400)
             return
         try:
@@ -95,13 +97,13 @@ class Gateway(BaseHTTPRequestHandler):
         except (ValueError, TypeError, IndexError, KeyError):
             self.send_error(400)
             return
-        if not isinstance(question, str) or not 0 < len(question) <= 256:
+        if not isinstance(question, str) or not 0 < len(question) <= (256 if local else 65536):
             self.send_error(400)
             return
         # Let the backend stop at EOS or the remaining context capacity.
         body = json.dumps({"messages": [{"role": "user", "content": question}],
                            "max_tokens": 64 if local else -1, "temperature": 0, "stream": True})
-        upstream = HTTPConnection("127.0.0.1", port, timeout=45)
+        upstream = HTTPConnection("127.0.0.1", port, timeout=900)
         try:
             if not local:
                 try:
@@ -113,6 +115,9 @@ class Gateway(BaseHTTPRequestHandler):
             upstream.request("POST", path, body, {"Content-Type": "application/json",
                              "Authorization": "Bearer " + backend_key})
             reply = upstream.getresponse()
+            if reply.status == 400:
+                self.send_error(400, "Invalid request or prompt too long for the context")
+                return
             if reply.status != 200:
                 self.send_error(502)
                 return
@@ -134,7 +139,7 @@ def start_backend(log):
     command = [str(root / "llama-server"), "--host", "127.0.0.1", "--port", str(port),
                "--api-key-file", str(folder / "backend.key"), "--no-slots", "--no-webui",
                "--no-agent", "--no-webui-mcp-proxy", "--offline", "-m", str(models / model),
-               "-ngl", "99", "-np", "1", "-c", "512", "-b", "128", "-ub", "128"]
+               "-ngl", "99", "-np", "1", "-c", str(context_size), "-b", "128", "-ub", "128"]
     if local:
         command += ["-dev", "CUDA0"]
     else:
@@ -162,6 +167,9 @@ def ready(process):
         raise RuntimeError("Backend failed to start")
     if not local:
         log = (folder / "server.log").read_text(errors="replace")
+        contexts = re.findall(r"llama_context: n_ctx\s+=\s*(\d+)", log)
+        if not contexts or int(contexts[-1]) != context_size:
+            raise RuntimeError("Unexpected context size")
         layers = dict(re.findall(r"layer\s+(\d+) assigned to device (\w+)", log))
         if any(layers.get(str(i)) != ("CUDA0" if i < 36 else "RPC0") for i in range(48)):
             raise RuntimeError("Check layer placement")
