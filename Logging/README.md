@@ -1,5 +1,9 @@
 # Runtime logging and research evidence
 
+## Temporary storage limit
+
+Each checkout permits 5 GB (5,000,000,000 bytes) across all files under `Logging/runs/`, including rotated logs. The supervisor checks before its first record and every subsequent write. If the next record would exceed the limit, startup fails or the running supervisor stops its child and exits with an error. Archive older sessions outside this directory before retrying. The quota never purges older sessions. Existing per-session rotation still applies. This limit covers the new service logs only.
+
 The gateway and worker each write JSON Lines to `Logging/runs/` in their own checkout. Set the same non-secret `LAB_RUN_ID` on both hosts. Use a new value for every pair of launches. A unique session suffix separates process restarts. Keep logs local. The active file rotates at 16 MiB and retains eight previous segments per session. Older sessions stay on disk until the operator archives them.
 
 - Every event includes UTC, local monotonic nanoseconds, role, session, run ID, event name and fields. Use UTC for rough alignment. Compute durations from the same host only.

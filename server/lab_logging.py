@@ -1,6 +1,7 @@
 """Session-long event and host sampling. Backend output is parsed by allowlist."""
 from collections import Counter
 from datetime import datetime, timezone
+import fcntl
 import json
 import logging
 from logging.handlers import RotatingFileHandler
@@ -13,6 +14,7 @@ import threading
 import time
 
 RUNS = Path(__file__).resolve().parents[1] / "Logging" / "runs"
+MAX_LOG_BYTES = 5_000_000_000
 GPU_FIELDS = "index,utilization.gpu,utilization.memory,memory.used,memory.free,power.draw,temperature.gpu"
 PRIVATE = re.compile(r"authorization|credential|password|secret|api_key|prompt$|content|body|headers|messages|private_key|^token$|answer|profile", re.I)
 
@@ -35,15 +37,55 @@ def counters():
                 tcp={k: tcp[k] for k in ("InSegs", "OutSegs", "RetransSegs", "CurrEstab")})
 
 
+class LogQuotaExceeded(RuntimeError):
+    pass
+
+
+class BoundedHandler(RotatingFileHandler):
+    """Serialize quota checks and writes across supervisors in this checkout."""
+
+    def __init__(self, path, limit, on_failure):
+        super().__init__(path, maxBytes=16*1024*1024, backupCount=8, encoding="utf-8", delay=True)
+        self.directory = path.parent
+        self.limit = limit
+        self.on_failure = on_failure
+        self.failure = None
+
+    def emit(self, record):
+        if self.failure:
+            return
+        message = self.format(record) + self.terminator
+        size = len(message.encode("utf-8"))
+        try:
+            with (self.directory / ".quota.lock").open("ab") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                used = sum(p.stat().st_size for p in self.directory.rglob("*") if p.is_file())
+                if used + size > self.limit:
+                    raise LogQuotaExceeded(
+                        f"Log storage full in {self.directory} ({used} bytes used, "
+                        f"limit {self.limit} bytes). Archive old runs outside this folder and retry."
+                    )
+                if self.stream is None:
+                    Path(self.baseFilename).touch(mode=0o600, exist_ok=False)
+                    self.stream = self._open()
+                if self.stream.tell() + size >= self.maxBytes:
+                    self.doRollover()
+                self.stream.write(message)
+                self.flush()
+        except (OSError, LogQuotaExceeded) as error:
+            self.failure = error
+            if self.on_failure:
+                self.on_failure()
+
+
 class SessionLog:
-    def __init__(self, role, *, directory=RUNS, interval=5):
+    def __init__(self, role, *, directory=RUNS, interval=5, limit=MAX_LOG_BYTES, on_failure=None):
         self.role = role
         self.run = os.getenv("LAB_RUN_ID", "local")
         self.session = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(4)
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.path = directory / f"{role}-{self.session}.jsonl"
-        self.path.touch(mode=0o600, exist_ok=False)
-        self.handler = RotatingFileHandler(self.path, maxBytes=16*1024*1024, backupCount=8, encoding="utf-8")
+        self.handler = BoundedHandler(self.path, limit, on_failure)
         self.logger = logging.Logger(self.session, logging.INFO)
         self.logger.addHandler(self.handler)
         self.stop = threading.Event()
@@ -51,6 +93,9 @@ class SessionLog:
         self.lock = threading.Lock()
         self.interval = interval
         self.event("start", pid=os.getpid(), interval_s=interval)
+        if self.handler.failure:
+            self.handler.close()
+            raise self.handler.failure
         self.thread = threading.Thread(target=self._sample, daemon=True)
         self.thread.start()
 
@@ -120,3 +165,5 @@ class SessionLog:
         self.event("stop")
         self.logger.removeHandler(self.handler)
         self.handler.close()
+        if self.handler.failure:
+            raise self.handler.failure

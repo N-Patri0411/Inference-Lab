@@ -247,6 +247,8 @@ def main():
     signal.signal(signal.SIGTERM, stop)
     log = SessionLog(role)
     try:
+        # Interrupt even a streaming request so the child cleanup runs on log failure.
+        log.handler.on_failure = lambda: os.kill(os.getpid(), signal.SIGTERM)
         if role == "worker":
             serve_worker(cfg, binary, log)
         else:
@@ -257,6 +259,7 @@ def main():
         log.event("error", error_type=type(exc).__name__)
         raise
     finally:
+        log.handler.on_failure = None
         log.event("stopped")
         log.close()
 

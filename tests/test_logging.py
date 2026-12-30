@@ -7,10 +7,34 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "server"))
-from lab_logging import SessionLog
+from lab_logging import LogQuotaExceeded, SessionLog
 
 
 class WorkerLogging(unittest.TestCase):
+    def test_full_directory_refuses_start_without_erasing_logs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            old = root / "worker-old.jsonl.1"
+            old.write_bytes(b"1234")
+            with self.assertRaisesRegex(LogQuotaExceeded, "Log storage full"):
+                SessionLog("gateway", directory=root, limit=4)
+            self.assertEqual(old.read_bytes(), b"1234")
+            self.assertFalse(list(root.glob("*.jsonl")))
+
+    def test_live_limit_stops_writes_and_signals_supervisor(self):
+        with tempfile.TemporaryDirectory() as directory, patch("lab_logging.counters", return_value={}), patch(
+            "lab_logging.subprocess.run", side_effect=FileNotFoundError
+        ):
+            failures = []
+            log = SessionLog("worker", directory=Path(directory), limit=4096,
+                             on_failure=lambda: failures.append(True))
+            log.event("large", data="x" * 4096)
+            with self.assertRaises(LogQuotaExceeded):
+                log.close()
+            self.assertEqual(failures, [True])
+            self.assertLessEqual(log.path.stat().st_size, 4096)
+            self.assertNotIn("large", log.path.read_text())
+
     def test_final_events_and_sanitization(self):
         with tempfile.TemporaryDirectory() as directory, patch(
             "lab_logging.subprocess.run", side_effect=FileNotFoundError
