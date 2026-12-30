@@ -7,19 +7,29 @@ import ipaddress
 import json
 from pathlib import Path
 import ssl
+import sys
 import time
 
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--local-test", action="store_true")
 parser.add_argument("address", type=ipaddress.IPv4Address)
 parser.add_argument("port", type=int)
 parser.add_argument("certificate", type=Path)
 parser.add_argument("fingerprint", help="Expected SHA-256 of the PC certificate in DER form")
-args = parser.parse_args()
-if not args.address.is_private or args.address.is_link_local or args.address.is_loopback:
+settings = globals().get("client_settings")
+if settings:
+    address, port, certificate, fingerprint = settings
+    args = parser.parse_args([address, str(port), "embedded", fingerprint])
+else:
+    args = parser.parse_args()
+    certificate = args.certificate.read_text()
+if args.local_test and str(args.address) != "127.0.0.1":
+    parser.error("Use 127.0.0.1 for a local test")
+if not args.local_test and (not args.address.is_private or args.address.is_link_local or args.address.is_loopback):
     parser.error("Use the approved private LAN address")
 if args.port not in range(1024, 65536) or args.port == 50052:
     parser.error("Use the approved inference API port")
-context = ssl.create_default_context(cafile=str(args.certificate))
+context = ssl.create_default_context(cadata=certificate)
 body = json.dumps({"messages": [{"role": "user", "content": "What does TCP do? Answer briefly."}],
                    "temperature": 0, "stream": True, "max_tokens": 64})
 
@@ -33,7 +43,7 @@ def connect():
     return conn
 
 
-expected = ssl.PEM_cert_to_DER_cert(args.certificate.read_text())
+expected = ssl.PEM_cert_to_DER_cert(certificate)
 if hashlib.sha256(expected).hexdigest() != args.fingerprint.lower().replace(":", ""):
     raise SystemExit("Certificate fingerprint mismatch")
 conn = connect()
@@ -42,6 +52,9 @@ status = conn.getresponse().status
 conn.close()
 if status not in (401, 403):
     raise SystemExit(f"Anonymous request returned {status}. Stop the test.")
+print(f"Anonymous HTTPS request returned {status}.")
+if settings and sys.argv[1:] == ["--probe"]:
+    raise SystemExit(0)
 key = getpass("Temporary API key: ")
 start = time.monotonic_ns()
 conn = connect()

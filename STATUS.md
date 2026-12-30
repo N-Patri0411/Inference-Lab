@@ -10,13 +10,15 @@
 
 ## Current evidence and milestone
 
-The layer-based lab is ready to pause. The unmodified distributed baseline and the project-owned grouped TCP sender ran over mirrored WSL Ethernet. The historical proxy comparison is preserved below. The proxy slowdown investigation is closed.
+The unmodified distributed baseline and the project-owned grouped TCP sender ran over mirrored WSL Ethernet. The historical proxy comparison is preserved below. The proxy slowdown investigation is closed.
 
 - The 14B reference placed blocks 0–35 and output on the RTX 5070 and blocks 36–47 on the GTX 1650 Ti. Measured decode steps carried 20 KiB each way. The grouped mode reduced sender calls from 30 to 8 per step.
 - Correctness 005 verified receiver hashes and matching greedy tokens for one fixture. Both distributed modes had identical logits. PC-only logits differed. The context sweep reached a 4,096-token prefix.
 - The study leaves rare-stall attribution across trials, observer overhead, real request time to first token and broader numerical correctness open. See [TCP study](docs/plans/Two_Day_Network_Study.md) and [correctness procedure](tools/experiments/correctness-005/README.md). Tensor and expert parallelism remain follow-on research.
 
 ## Current next action
+
+**Client 008** takes priority. The owner selected API-key access from the home Wi-Fi subnet. Use the [client runbook](tools/experiments/closeout-007/client-008.md). PC Wi-Fi is 192.168.1.39/24 and Ethernet returned at 1 Gbit/s with the direct route to 169.254.77.253. The PC session lacks elevation. The owner runs the temporary access script. Two local HTTPS rehearsals passed with anonymous 401, authenticated 200, completed streams and listener cleanup. The PC reverified all three Q5 shards and recorded server and library hashes under ~/inference-lab-results/client-008/pc. Await the live third-device test. Phase 5 reporting uses the single valid tracing pair. Q5 16K covers the capacity goal.
 
 Follow the [Phase 0–7 execution plan](docs/plans/Phase_0_to_7_Execution.md). Reviewed [laptop preflight](docs/handoffs/LAPTOP_CLOSEOUT_007_READINESS.md) and corrected the [clean worker path](docs/handoffs/PC_CLOSEOUT_007.md). Both routes are direct. Laptop CUDA reported 3290 MiB free. The harmless listener checks passed. Clean and timing 14B sessions completed on PC. Laptop timing shutdown verified. Q5 short and long tests passed. Q5 laptop shutdown confirmed. Q6 short control passed at 36/12. The laptop Q6 short handoff is integrated. Capacity demonstrated by Q5 16K. Prioritize third-device routing. The additional Q6 8K experiment is optional for the article. The two nominal plain trials with TCP snapshots require replacement for a full tracing overhead estimate. Phase 1 networking is operationally complete. The owner paused R01 and cluster feature planning until the original lab closes. The future release targets two Ubuntu WSL 2 compute hosts and a third device as a client.
 
