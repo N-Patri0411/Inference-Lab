@@ -93,15 +93,29 @@ class Gateway(BaseHTTPRequestHandler):
             self.send_error(400)
             return
         try:
-            question = json.loads(self.rfile.read(int(length)))["messages"][0]["content"]
-        except (ValueError, TypeError, IndexError, KeyError):
+            messages = json.loads(self.rfile.read(int(length)))["messages"]
+        except (ValueError, TypeError, KeyError, RecursionError):
             self.send_error(400)
             return
-        if not isinstance(question, str) or not 0 < len(question) <= (256 if local else 65536):
+        if not isinstance(messages, list) or len(messages) % 2 != 1:
+            self.send_error(400)
+            return
+        history = []
+        for index, message in enumerate(messages):
+            role = "assistant" if index % 2 else "user"
+            if not isinstance(message, dict) or message.get("role") != role:
+                self.send_error(400)
+                return
+            content = message.get("content")
+            if not isinstance(content, str) or not content.strip():
+                self.send_error(400)
+                return
+            history.append({"role": role, "content": content})
+        if sum(len(turn["content"]) for turn in history) > (256 if local else 65536):
             self.send_error(400)
             return
         # Let the backend stop at EOS or the remaining context capacity.
-        body = json.dumps({"messages": [{"role": "user", "content": question}],
+        body = json.dumps({"messages": history,
                            "max_tokens": 64 if local else -1, "temperature": 0, "stream": True})
         upstream = HTTPConnection("127.0.0.1", port, timeout=900)
         try:

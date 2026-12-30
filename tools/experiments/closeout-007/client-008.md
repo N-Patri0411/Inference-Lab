@@ -1,5 +1,11 @@
 # Third-device HTTPS test
 
+## Interactive chat
+
+Use the private, session-specific `ask-14b-chat.py` on the trusted home Wi-Fi. Run `python .\ask-14b-chat.py` on Windows or `python3 ask-14b-chat.py` on macOS or Linux. On the PC itself, use Ubuntu under WSL. Each turn sends the current conversation to the gateway. The client keeps history in memory. Use `/clear` to reset it, `/help` for commands and `/exit` to leave. The model serves one request at a time.
+
+The session file contains a bearer key. Distribute it privately and remove copies when the session ends. The repository contains only the client source. For a new session, prepend the `client_settings` assignment from the generated `ask-windows.py` and an `API_KEY` string assignment containing the current session key to `chat.py` outside Git.
+
 The distributed gateway defaults to 16,384 positions. Use `--context 512` for the original short configuration. Prompt and output share the context. The gateway accepts up to 65,536 characters and 262,144 encoded bytes. The model enforces the token limit after chat formatting. The client allows 900 seconds of socket inactivity during long prefill.
 
 For the capacity check, run `python3 context_fixture.py ledger` to generate the synthetic ledger. Save the text as UTF-8 without adding a newline. Use `python ask-windows.py --prompt-file question.txt` with the generated client. The other cases are `repeat` and `oversize`. Compare the server's prompt and generation counts, the result against ORCHID-739 and the stop reason. The original 512-position Wi-Fi result and the 16K desktop client tests are separate observations.
