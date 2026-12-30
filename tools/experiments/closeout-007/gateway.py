@@ -1,4 +1,4 @@
-"""One authenticated streaming request through a source-restricted HTTPS gateway."""
+"""Authenticated streaming requests through a source-restricted HTTPS gateway."""
 import argparse
 import hashlib
 import ipaddress
@@ -36,7 +36,7 @@ cert = identity / "cert.pem"
 private = identity / "private.pem"
 token = secrets.token_hex(32)
 (folder / "key").write_text(token)
-if not cert.exists():
+if not cert.exists() or not private.exists():
     subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
                 "-subj", "/CN=InferenceLab", "-addext", f"subjectAltName=IP:{host}",
                 "-keyout", private, "-out", cert], stderr=subprocess.DEVNULL, check=True)
@@ -72,6 +72,7 @@ class Gateway(BaseHTTPRequestHandler):
             return
         if not secrets.compare_digest(self.headers.get("Authorization", "").encode(),
                                       ("Bearer " + token).encode()):
+            print("Rejected credentials" if self.headers.get("Authorization") else "Anonymous check", flush=True)
             self.send_error(401)
             return
         if args.mode == "probe":
@@ -129,7 +130,8 @@ def start_backend(log):
         command += ["-dev", "CUDA0"]
     else:
         (folder / "route.txt").write_text(check_route())
-        command += ["--rpc", peer + ":50052", "-dev", "CUDA0/RPC0", "-sm", "layer",
+        # Layer placement and weight overrides are emitted at debug level.
+        command += ["--verbosity", "5", "--rpc", peer + ":50052", "-dev", "CUDA0,RPC0", "-sm", "layer",
                     "-ts", "71/27", "-ot", "^output(_norm)?[.]weight$=CUDA0"]
     return subprocess.Popen(command, stdout=log, stderr=log, env=dict(os.environ, LD_LIBRARY_PATH=str(root)))
 
@@ -180,7 +182,7 @@ try:
         server.timeout = 1
         deadline = time.monotonic() + 240
         print("Ready", host, "18443", flush=True)
-        while not server.done and time.monotonic() < deadline:
+        while args.mode == "distributed" or (not server.done and time.monotonic() < deadline):
             server.handle_request()
 finally:
     if process:
@@ -190,7 +192,7 @@ finally:
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
-    if args.mode != "probe":
+    if local or (args.mode == "distributed" and "server" in globals()):
         private.unlink()
     (folder / "key").unlink()
     (folder / "backend.key").unlink()

@@ -55,13 +55,17 @@ if status not in (401, 403):
 print(f"Anonymous HTTPS request returned {status}.")
 if settings and sys.argv[1:] == ["--probe"]:
     raise SystemExit(0)
-key = getpass("Temporary API key: ")
+key = getpass("Session API key (input hidden): ").strip()
+if len(key) != 64 or any(c not in "0123456789abcdef" for c in key):
+    raise SystemExit("Expected 64 hexadecimal characters. Paste only the key.")
 start = time.monotonic_ns()
 conn = connect()
 connected = time.monotonic_ns()
 conn.request("POST", "/v1/chat/completions", body,
              {"Content-Type": "application/json", "Authorization": "Bearer " + key})
 response = conn.getresponse()
+if response.status == 401:
+    raise SystemExit("The gateway rejected the supplied key. Check the current session key.")
 if response.status != 200:
     raise SystemExit(f"HTTP {response.status}")
 first = None

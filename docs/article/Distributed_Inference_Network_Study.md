@@ -109,10 +109,21 @@ I also verified a Q6_K version of the model. Its 12.12 GB file includes a host-s
 
 On the desktop I tested the HTTPS endpoint on loopback with the smaller Qwen2.5-0.5B model. The server rejected the anonymous request with HTTP 401. With a temporary key, the client received its first nonempty text after 111 ms and the stream finished after 190 ms. Both times came from one request on an already loaded model. The measurement starts before the client sends the request and includes connection setup. This is a local check of authentication and streaming. It gives no estimate of the latency from another device or the 14B distributed model.
 
+### A question from a third device
+
+I sent the same question about TCP twice through the desktop HTTPS gateway. The first request came from the desktop. The second came from a Windows laptop on Wi-Fi. The gateway checked a bearer key, forwarded the question to a loopback inference server and streamed the response. The 14B Q5_K_M model had blocks 0–35 on the desktop and 36–47 on the GPU laptop. Both output weights were on the desktop. The RPC connection used the direct Ethernet cable.
+
+| Client | TLS connection including TCP | First text | Stream complete | Prompt positions evaluated | Generation tokens |
+|---|---:|---:|---:|---:|---:|
+| Desktop | 0.86 ms | 1,096 ms | 2,408 ms | 37 | 45 |
+| Windows Wi-Fi client | 31 ms | 516 ms | 1,922 ms | 1 | 47 |
+
+The client clock started just before the authenticated connection. The anonymous check returned HTTP 401 and the authenticated request returned HTTP 200. The gateway measured 1,744 ms from forwarding the Wi-Fi request to receiving the end marker. The server reported 292 ms for prompt evaluation and 1,354 ms for generation, at 33.98 tokens/s. The second request reused 36 of 37 prompt positions. The two requests therefore had different amounts of prefill work. A single pair with different cache states cannot isolate Wi-Fi overhead.
+
 ## Reproduction notes
 
 The [network and inference evidence](../plans/Lab_Closeout.md) includes trial counts, raw artifact locations, model identity and limitations. The [sender procedure](../../tools/experiments/tcp-004/README.md) and [correctness fixture](../../tools/experiments/correctness-005/README.md) describe the comparison. The [pinned engine](https://github.com/ggml-org/llama.cpp/tree/5595b906da7fe0e9b60bdfa70ad657db6ca9e230) warns that RPC is insecure. I used a trusted pair with a dedicated cable and scoped firewall policy. The experimental worker requires an isolated environment.
 
 I also exercised a separate HTTPS gateway on desktop loopback with the 0.5B model. It accepted a single chat request and forwarded it to a loopback-only inference server. Both rehearsals rejected anonymous requests with HTTP 401 and streamed an authenticated response with HTTP 200. First text arrived after 1,818 and 144 ms. Completion took 2,273 and 298 ms respectively. Both answers reached the 64-token cap. The variation across two requests limits the timing interpretation. Both listeners closed after each test.
 
-**Draft status.** The Q5 16K test covers the capacity question. The remaining experiment is a third-device request with worker evidence. The tracing overhead estimate has one valid control pair.
+**Draft status.** The Q5 16K test covers the capacity question. The third-device request succeeded. The independent worker trace and shutdown checks are pending. The tracing overhead estimate has one valid control pair.
