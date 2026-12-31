@@ -2,7 +2,7 @@
 
 > Expansion review update. The [design](../expansion/Design.md), [feature specification](../expansion/Features.md) and [delivery plan](../expansion/Sprints.md) develop the following draft for review. Native Windows, Linux and macOS now enter development together. Windows gets the first PowerShell workflow. The Linux package runs unchanged in the two available guests. An external Windows check owns host policy. The original pair remains the first distributed acceptance target. References below to deferred platform design and planning reflect the earlier proposal. Requirement approval remains open.
 
-Draft 0.2 for owner review · [Current lab evidence](../../STATUS.md) · [Original implementation plan](../plans/Distributed_Inference_Implementation_Plan.md)
+Draft 0.3 · R01 approved by owner · remaining requirements under review · [Current lab evidence](../../STATUS.md) · [Original implementation plan](../plans/Distributed_Inference_Implementation_Plan.md)
 
 ## 1. Purpose and decision boundary
 
@@ -62,7 +62,7 @@ For three or more hosts, qualify the full topology. Two Linux hosts plus a Mac r
 
 | ID | Requirement | Acceptance evidence |
 |---|---|---|
-| R01 | Inspect both compute hosts without changing configuration. Report Windows and WSL versions, architecture, runtime, GPU and CUDA availability, total and free VRAM, storage, network interfaces, selected peer route and available permissions. Show the source and time of each reading. Flag a stopped guest and explain that guest checks require starting it. | On the current pair, an unplugged cable must identify the Wi-Fi fallback and block RPC readiness. Missing tools or denied readings are explicit. A check must never start a worker, install packages, change firewall rules or restart WSL. |
+| R01 | Read-only inventory of each host and its accessible operating environments, as specified in §5.1. Produce human-readable output by default and versioned JSON on request. | Exercise the platform, partial-result, route, privacy and non-mutation cases in §5.1. Distributed readiness stays pending until later checks. |
 | R02 | Enroll workers with operator approval. Track identity separately from address, availability and last contact. | A new or changed endpoint requires verification. An expired worker is excluded from placement. |
 | R03 | Validate the route, source address, listener scope, port conflicts and effective isolation before exposing RPC. | An unplugged cable, Wi-Fi fallback, wildcard listener or unverified firewall blocks the run. A permitted peer succeeds and a disallowed path fails using a harmless test listener. |
 | R04 | Select a compatible runtime for each host and verify its provenance and dependencies before execution. | An empty user directory can be prepared from approved artifacts. A corrupt or incompatible package fails before launch. |
@@ -74,6 +74,41 @@ For three or more hosts, qualify the full topology. Two Linux hosts plus a Mac r
 | R10 | Handle worker arrival, departure and failure predictably. Keep an active placement stable. | A joining worker is eligible for the next placement. A planned departure drains work. Sudden loss ends the affected run with a clear error. Retry requires a fresh fit check and state reconstruction. |
 | R11 | Give the operator a reproducible run record with per-host evidence. | A second operator can reconstruct the configuration, identify the participating devices and compare the two transport modes without private captures. |
 | R12 | Show planned actions, reasons, expected side effects and verification results at each stage. | The operator can inspect commands and approve privileged changes separately. A failed check identifies the responsible host and next action. |
+
+### 5.1 R01 — approved inventory contract
+
+**Purpose.** Let an operator understand each machine's available resources, network path and missing information before preparing a runtime or proposing a placement. Inspect as an ordinary user. Collect locally; display the report immediately.
+
+| Inventory area | Required observations and purpose |
+|---|---|
+| Machine | Human-readable machine name, OS and version, architecture and logical CPU count for identification and package selection. |
+| GPU | Each visible device's vendor, model, identifier when available, driver, detected backend and tool access. Record whether local GPU execution has been tested; inventory alone leaves that check pending. |
+| Memory | System total and available RAM, available swap where exposed, and device total and free memory where exposed. Preserve separately sourced NVIDIA and CUDA readings when available. For unified memory, report system memory, available pressure information and Metal's recommended working set separately. Never present that recommendation as free VRAM or add unified GPU and system memory as separate capacity. |
+| Storage | Proposed runtime, cache and model locations and available bytes. If a path does not exist, inspect its existing parent and label the path status. Do not create directories as part of inventory. |
+| Runtime | Presence, executable access, path and version of relevant runtime and tools where configured. Distinguish missing, inaccessible and unknown versions. Do not infer GPU execution from a detected executable. |
+| Interfaces | Interface name, state, assigned IPv4 and IPv6 addresses and prefixes. Report link speed and source where available. Link speed does not establish throughput. |
+| Route | When a peer address is supplied, report the OS-selected interface, source address and next hop or on-link status. Compare with an operator-supplied expected interface when provided. Distinguish an unexpected interface, no route and unavailable lookup. A route does not prove reachability or isolation. |
+| Permissions | Report the result of ordinary access checks for the selected device, directories and executables. Report denied readings without preventing other observations. Avoid changing files to test access. |
+| Host boundary | A Windows-side report may include Windows version, WSL version and guest state. A stopped guest has unavailable guest inventory and is not started by R01. Linux reports Linux-visible facts without WSL detection, Windows commands or host dependencies. Associate host and guest reports externally. |
+
+**Platform methods.** Windows uses PowerShell, CIM and networking cmdlets, with NVIDIA tooling when available. Linux uses standard Linux interfaces including OS metadata, `/proc`, filesystem statistics and `ip`, with NVIDIA and CUDA interfaces when available. macOS uses native system and route interfaces plus a Metal probe when available. These are implementation choices to verify on each platform; macOS GPU behavior needs physical hardware qualification.
+
+**Report format and privacy.**
+
+- Default to a readable terminal report. Offer versioned JSON containing the same observations. Show a report ID, UTC collection time, section outcomes and overall status. Use bytes in JSON and MiB or GiB in the terminal.
+- Each observation carries its value, source, observation time, unit where applicable and status. Supported statuses are `observed`, `unavailable`, `denied`, `unsupported`, `not_checked` and `stale`. Missing values are null with a reason. A zero is an observed zero.
+- Use `inventory_complete`, `inventory_incomplete` or `attention_required` for the overall inventory result. Missing optional observations can produce a partial section without implying a failed machine. Distributed inference readiness remains pending until the later runtime, execution and isolation checks have passed.
+- Show the report immediately. Save a file only when requested. Local output may contain full IP addresses and GPU identifiers. Offer an explicit redacted export for sharing and label redacted fields. Report the age of a saved report. A placement-specific freshness threshold is deferred.
+- Use a label for the machine name. Match a host and guest GPU using reliable identifiers when available; otherwise mark the mapping unknown and request an operator mapping before counting capacity.
+
+**Acceptance.**
+
+1. A standard user receives a report on each supported OS. A missing command, denied GPU query or unavailable field produces an explanatory partial result while other checks continue. JSON and terminal views represent the same observations and preserve sources and units.
+2. On the reference pair, inspect the route to the peer with Ethernet connected and disconnected. Report the actual OS route or no route, compare against the expected interface, and flag a fallback only when observed. Unexpected or unknown routes do not establish RPC readiness.
+3. Confirm inventory performs no active peer connection, worker startup, installation, firewall change or WSL start/restart. Route lookup is read-only. Listener and isolation tests belong to R03.
+4. Confirm the Linux artifact runs without Windows tools or WSL-specific code. A stopped guest remains stopped. Host and guest device identities do not result in duplicate capacity.
+5. Check human and JSON output, null versus zero, timestamp and units, explicit file saving and redacted export. Inspect the exported file to ensure addresses and device identifiers are redacted while the local report retains them.
+6. Record the exact tested OS, hardware and limitations. Exercise Windows and the same Linux artifact on the available machines. Use macOS fixtures until a physical Mac can be tested; fixture results alone do not qualify Metal execution.
 
 ## 6. Installation and dependency transfer
 
@@ -112,7 +147,7 @@ For three or more hosts, qualify the full topology. Two Linux hosts plus a Mac r
 
 Owner decisions recorded. The first release targets the two existing WSL machines and a third client. Native Linux hardware is unavailable. The client is a requester only.
 
-Review one requirement at a time, starting with R01. Each review covers the user action, normal result, failure behavior, permissions and acceptance evidence. Keep changes provisional until the owner accepts them. Review D01–D05, security and quality criteria before freezing the requirements. Feature design and sprint planning follow approval.
+R01 is approved in §5.1. Review the remaining requirements one at a time, including user action, normal result, failure behavior, permissions and acceptance evidence. Keep R02–R12, D01–D05, security and quality criteria provisional until the owner accepts them. The design, feature specification and sprint plan are proposals and can evolve with the review.
 
 Remaining decisions include the client device and access method, authentication and network scope, installation authority, concurrency, model limits, timeouts and measurable quality targets. See the [lab closeout and evidence](../plans/Lab_Closeout.md) for the separate experiment gates.
 

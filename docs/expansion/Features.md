@@ -56,7 +56,7 @@ Proposed operator experience. Command names below describe the intended CLI. For
 - Record exact token equality for deterministic reference runs. For a new backend or quantization, document fixture-specific numerical bounds before grading. Retain the original measurements for comparison.
 - A release can advertise only combinations with physical qualification evidence. A platform with passing simulated fixtures remains a development target.
 
-## First review • R01
+## R01 output example
 
 Example output fragment for an unplugged cable, using illustrative values.
 
@@ -72,4 +72,4 @@ Example output fragment for an unplugged cable, using illustrative values.
 }
 ```
 
-An unreachable peer may instead produce no route. Capture the actual result. R01 stays read-only and performs no active network connection. A passing inventory allows the next checks. Only R03 can validate listener scope. Review the field set, acceptable data freshness and disclosure of device identifiers before freezing the schema.
+An unreachable peer may instead produce no route. Capture the actual result. R01 stays read-only and performs no active network connection. A passing inventory allows the next checks. Only R03 can validate listener scope. The owner approved the [R01 contract](../requirements/Cluster_Requirements.md#51-r01--approved-inventory-contract), including local identifiers, opt-in redacted exports and report age. A placement-specific freshness threshold remains to be decided.
