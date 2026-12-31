@@ -1,5 +1,7 @@
 # Distributed Inference Lab
 
+Review the proposed [cluster architecture](docs/expansion/Design.md), [feature specification](docs/expansion/Features.md) and [sprint backlog](docs/expansion/Sprints.md).
+
 Run Qwen2.5-14B across two CUDA GPUs on separate WSL 2 hosts and chat from a third computer over HTTPS. This research implementation targets a trusted home network, one active inference slot and a fixed GPU pair. It requires no agent accounts.
 
 **Start here** · [Server setup and pinned build](server/README.md) · [Chat client](client/README.md) · [Research and designs](docs/README.md) · [Logging](Logging/README.md)

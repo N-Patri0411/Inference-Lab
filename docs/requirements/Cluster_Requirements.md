@@ -1,5 +1,7 @@
 # Distributed inference cluster — software requirements
 
+> Expansion review update. The [design](../expansion/Design.md), [feature specification](../expansion/Features.md) and [delivery plan](../expansion/Sprints.md) develop the following draft for review. Native Windows, Linux and macOS now enter development together. Windows gets the first PowerShell workflow. The Linux package runs unchanged in the two available guests. An external Windows check owns host policy. The original pair remains the first distributed acceptance target. References below to deferred platform design and planning reflect the earlier proposal. Requirement approval remains open.
+
 Draft 0.2 for owner review · [Current lab evidence](../../STATUS.md) · [Original implementation plan](../plans/Distributed_Inference_Implementation_Plan.md)
 
 ## 1. Purpose and decision boundary
