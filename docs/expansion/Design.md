@@ -12,7 +12,7 @@ The expansion adds three concurrent workstreams for native Windows, portable Lin
 
 A torrent swarm can fetch independent verified pieces from several peers and retry one missing piece. A transformer stage consumes the previous stage's result, and subsequent tokens depend on state already built for that sequence. Discovering more peers can add capacity. Recruiting a slow peer can also add a synchronization delay to every token. A departing peer can take a portion of the live KV cache with it.
 
-Adopt peer identity, explicit invitations, availability announcements, health leases and eventually verified artifact exchange. Put one operator-selected coordinator in charge of each cluster's placement, request admission and evidence. Allow a capable machine to serve a different role on a later run after qualification. This is a hybrid design with a central scheduler. A fully decentralized scheduler would additionally require agreement on resource ownership and recovery after partitions.
+Adopt peer identity, automatic local discovery, one-time operator-confirmed pairing, availability announcements, health leases and eventually verified artifact exchange. Put one operator-selected coordinator in charge of each cluster's placement, request admission and evidence. Allow a capable machine to serve a different role on a later run after qualification. This is a hybrid design with a central scheduler. A fully decentralized scheduler would additionally require agreement on resource ownership and recovery after partitions.
 
 ```mermaid
 flowchart TB

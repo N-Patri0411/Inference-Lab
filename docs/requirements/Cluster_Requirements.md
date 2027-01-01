@@ -1,8 +1,8 @@
 # Distributed inference cluster — software requirements
 
-> Expansion review update. The [design](../expansion/Design.md), [feature specification](../expansion/Features.md) and [delivery plan](../expansion/Sprints.md) develop the following draft for review. Native Windows, Linux and macOS now enter development together. Windows gets the first PowerShell workflow. The Linux package runs unchanged in the two available guests. An external Windows check owns host policy. The original pair remains the first distributed acceptance target. References below to deferred platform design and planning reflect the earlier proposal. Requirement approval remains open.
+> Expansion review update. The [design](../expansion/Design.md), [feature specification](../expansion/Features.md) and [delivery plan](../expansion/Sprints.md) develop the following draft for review. Native Windows, Linux and macOS now enter development together. Windows gets the first PowerShell workflow. The Linux package runs unchanged in the two available guests. An external Windows check owns host policy. The original pair remains the first distributed acceptance target. References below to deferred platform design and planning reflect the earlier proposal. R01 and R02 are approved. Remaining requirements await review.
 
-Draft 0.3 · R01 approved by owner · remaining requirements under review · [Current lab evidence](../../STATUS.md) · [Original implementation plan](../plans/Distributed_Inference_Implementation_Plan.md)
+Draft 0.4 · R01 and R02 approved by owner · remaining requirements under review · [Current lab evidence](../../STATUS.md) · [Original implementation plan](../plans/Distributed_Inference_Implementation_Plan.md)
 
 ## 1. Purpose and decision boundary
 
@@ -63,7 +63,7 @@ For three or more hosts, qualify the full topology. Two Linux hosts plus a Mac r
 | ID | Requirement | Acceptance evidence |
 |---|---|---|
 | R01 | Read-only inventory of each host and its accessible operating environments, as specified in §5.1. Produce human-readable output by default and versioned JSON on request. | Exercise the platform, partial-result, route, privacy and non-mutation cases in §5.1. Distributed readiness stays pending until later checks. |
-| R02 | Enroll workers with operator approval. Track identity separately from address, availability and last contact. | A new or changed endpoint requires verification. An expired worker is excluded from placement. |
+| R02 | Automatically discover coordinators and enroll workers with one-time operator-confirmed pairing and safe resource limits, as specified in §5.2. Track identity independently of network address and availability. | Exercise discovery, pairing, changed address, changed key, revocation and lease expiration under the acceptance cases in §5.2. |
 | R03 | Validate the route, source address, listener scope, port conflicts and effective isolation before exposing RPC. | An unplugged cable, Wi-Fi fallback, wildcard listener or unverified firewall blocks the run. A permitted peer succeeds and a disallowed path fails using a harmless test listener. |
 | R04 | Select a compatible runtime for each host and verify its provenance and dependencies before execution. | An empty user directory can be prepared from approved artifacts. A corrupt or incompatible package fails before launch. |
 | R05 | Check model fit for the requested context, batch and output length. Account for weights, KV cache, compute buffers, runtime overhead and headroom. | Show estimates by device, reasons for rejection and measured peaks after launch. An over-budget request fails clearly. |
@@ -110,6 +110,32 @@ For three or more hosts, qualify the full topology. Two Linux hosts plus a Mac r
 5. Check human and JSON output, null versus zero, timestamp and units, explicit file saving and redacted export. Inspect the exported file to ensure addresses and device identifiers are redacted while the local report retains them.
 6. Record the exact tested OS, hardware and limitations. Exercise Windows and the same Linux artifact on the available machines. Use macOS fixtures until a physical Mac can be tested; fixture results alone do not qualify Metal execution.
 
+### 5.2 R02 — approved discovery and enrollment contract
+
+**Purpose.** A person operating trusted machines can find a cluster on the local network, approve a machine once and have it reconnect without manual IP entry. R02 manages identity and resource eligibility. R03 establishes network isolation and R10 governs active-run recovery.
+
+**Discovery.** The coordinator advertises its control service with mDNS/DNS-SD on operator-selected interfaces. Workers browse automatically and show cluster name, endpoint and observed interface. Default to discovery in the first release. Provide a manual endpoint fallback and actionable diagnostics for blocked multicast, unavailable interfaces or unreachable peers. Advertisements are unauthenticated hints, never enrollment approval. Publish only the information needed for discovery. Do not publish keys, pairing secrets or hardware inventory. Ordinary R01 inventory remains passive; R02 discovery actively uses the network.
+
+**One-time pairing.** Agents generate persistent local identities and use an established TLS implementation. The worker selects a discovered coordinator. The operator explicitly verifies the coordinator and worker public certificate fingerprints through a trusted independent channel and approves the machine. Store the verified identity and association on both sides. A successful match proves possession of the corresponding private keys during subsequent mutually authenticated control sessions. Clearly display the selected cluster, device and fingerprint before approval. A name, IP address or discovery record is insufficient for trust. Reject an unapproved peer.
+
+This initial fingerprint flow is selected for the first implementation. A shorter pairing code can replace it only after a cross-platform candidate is qualified, including its connection binding, offline and deployment dependencies, expiry and failure behavior. Do not design a new short-code cryptographic protocol. See [pairing research](../expansion/Pairing-Research.md).
+
+**Automatic reconnection.** A paired worker reconnects automatically using its existing identity. Separate node identity, cluster identity, current endpoints, availability and last contact. If its address changes, authenticate the known identity, rediscover or use the manual fallback, then recheck the endpoint and intended route before eligibility for a new plan. A certificate or key change requires explicit reapproval. A revoked identity is rejected. Restrict private keys to the local user or supported OS credential store. Never include keys or pairing secrets in reports or logs.
+
+**Resource policy.** Approving a worker makes its detected compute devices eligible for planning by default. The operator does not have to approve GPUs individually. The planner applies a conservative, visible and configurable per-host budget and reserve. Refresh available memory and account for model, cache, compute and runtime overhead before allocation. On unified-memory machines count shared system memory once and consider current availability, memory pressure and Metal's recommended working set separately. If measurements or a safe budget are unknown, mark planning eligibility pending and explain why. An enrolled or connected status never guarantees a fit or grants unrestricted operating-system resources. No numerical reserve is fixed until measurement and review.
+
+**Liveness.** Initial configurable values are five-second heartbeats, suspect after 15 seconds and lease expiry after 30 seconds. Measure local intervals monotonically. These are starting values for failure tests. Exclude suspect or expired peers from new placements, display last contact and avoid claiming the remote process stopped until shutdown evidence arrives.
+
+**Acceptance.**
+
+1. With mDNS available, two unpaired machines discover a coordinator on the selected LAN without manually entering its IP, display the endpoint and interface, complete an operator-confirmed two-sided fingerprint exchange and establish a mutually authenticated session. Exercise Windows, Linux and macOS builds on available hardware. Clearly label fixture-only platform results.
+2. Stop multicast or use separate network links and demonstrate manual endpoint fallback. A spoofed name, altered advertised endpoint or unexpected identity never obtains enrollment. Disabling discovery does not remove existing enrollment.
+3. Verify cancellation, wrong fingerprints, unapproved peers, replayed or concurrent pairing attempts, changed and expired credentials, revocation and key replacement. None silently becomes an approved worker. Confirm a restarted agent reconnects automatically using its stored identity.
+4. Change a worker IP or selected interface. Preserve its known identity only after successful authentication, re-evaluate the route and mark the worker ineligible while endpoint checks remain unresolved.
+5. Approve a multi-GPU worker once and show each detected device and its budget without a per-GPU approval step. Check missing or stale readings, competing allocations, unified memory and pressure. Reject an unknown or over-budget placement before launch. Verify the operator can inspect and adjust the reserve.
+6. Delay, drop and restore heartbeats. Record suspect, expiry and reconnection transitions using monotonic durations. Verify expired workers are excluded from new plans and an unconfirmed remote shutdown is displayed honestly.
+7. Run the same user-facing pairing workflow on Windows, Linux and macOS. Preserve the pure Linux boundary. Check interface selection, permission-denied paths and absence of plaintext secrets from diagnostics and shared exports.
+
 ## 6. Installation and dependency transfer
 
 **D01 — Host prerequisites.** Detect GPU driver, supported OS, WSL configuration where applicable, available disk and network access. Host drivers, OS components, firewall changes and restarts remain operator-controlled. A missing prerequisite produces a precise instruction and a recheck.
@@ -147,7 +173,7 @@ For three or more hosts, qualify the full topology. Two Linux hosts plus a Mac r
 
 Owner decisions recorded. The first release targets the two existing WSL machines and a third client. Native Linux hardware is unavailable. The client is a requester only.
 
-R01 is approved in §5.1. Review the remaining requirements one at a time, including user action, normal result, failure behavior, permissions and acceptance evidence. Keep R02–R12, D01–D05, security and quality criteria provisional until the owner accepts them. The design, feature specification and sprint plan are proposals and can evolve with the review.
+R01 and R02 are approved in §§5.1–5.2. Review the remaining requirements one at a time, including user action, normal result, failure behavior, permissions and acceptance evidence. Keep R03–R12, D01–D05, security and quality criteria provisional until the owner accepts them. The design, feature specification and sprint plan are proposals and can evolve with the review.
 
 Remaining decisions include the client device and access method, authentication and network scope, installation authority, concurrency, model limits, timeouts and measurable quality targets. See the [lab closeout and evidence](../plans/Lab_Closeout.md) for the separate experiment gates.
 

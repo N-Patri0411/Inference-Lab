@@ -5,7 +5,7 @@ Proposed operator experience. Command names below describe the intended CLI. For
 ## A first session
 
 1. Install the agent locally on both machines. Run `lab inspect --peer ADDRESS --json` on each. Review available devices, selected routes, missing dependencies and permission evidence. Inventory works before pairing.
-2. Create a cluster on the desktop. Exchange public fingerprints privately, approve each participating GPU and connect the worker. Use an explicitly selected interface. Keep the client network separate.
+2. Create a cluster on the desktop. Automatically discover it from the worker, verify both fingerprints through an independent trusted channel and approve the machine. Its detected GPUs become eligible under a conservative budget. Use an explicitly selected interface. Keep the client network separate.
 3. Run a network check with a disposable listener. Select a verified runtime and import the coordinator's model manifest. Review the proposed downloads, local paths and any operator actions.
 4. Ask for a 16,384-position plan with one inference slot. Compare a local option with a split option. Inspect the budget and exact traffic path. Approve a plan by ID and launch it.
 5. Watch the placement and resource readings in one console. Transfer the generated chat profile privately. Ask two questions from a third device and correlate both responses with worker activity.
@@ -27,7 +27,7 @@ Proposed operator experience. Command names below describe the intended CLI. For
 
 | Feature | Acceptance condition | Requirements | Sprint |
 |---|---|---|---|
-| F08 Create, join, list, revoke | Operator owns a cluster ID. Enroll by mutual certificate pins, scope devices, reject replay, wrong cluster and changed keys. Revoke, rotate and re-pair under explicit approval. | R02 R12 | 7 |
+| F08 Create, join, list, revoke | Operator owns a cluster ID. Enroll by mutual certificate pins, approve a machine once, apply safe resource budgets and reject replay, wrong cluster and changed keys. Revoke, rotate and re-pair under explicit approval. | R02 R12 | 7 |
 | F09 Monitor peers | Show last contact, boot ID, endpoint, lease, capabilities and readiness separately. Revalidate after address changes. Exclude stale nodes and fence superseded commands. | R02 R10 | 8 |
 | F10 Validate network | Detect cable loss, wrong source, Wi-Fi fallback, endpoint conflict, forwarding and policy gaps. Verify an allowed connection and rejected path against a harmless listener. Close it before RPC. | R03 R12 | 9 |
 | F11 Calculate fit | Show model, cache, scratch, reserve and observed free bytes per device. Enforce prompt plus generation limits. Reject impossible budgets, stale readings and duplicated GPUs. | R05 | 10 |
@@ -35,7 +35,7 @@ Proposed operator experience. Command names below describe the intended CLI. For
 | F13 Reserve and launch | Limit operations to approved artifacts. Reserve devices, start workers and coordinator, verify GPU and context, compare actual placement, expose chat last. Release everything after a partial failure. | R06 R07 D05 | 11 |
 | F14 Drain, stop, recover | Keep late arrivals out of current placement. Reject new work while draining. Expire lost workers, mark interrupted streams, reconcile after restart, require fresh planning before retry. | R07 R10 | 12 |
 | F15 Serve a question | Authenticated streaming CLI, private profile generation and rotation, history reset, first text, completion reason, timeouts, one slot and explicit busy response. Verify isolation from a third device, unauthorized rejection and worker participation. | R08 | 13 |
-| F16 Discover nearby peers | Optional local service advertisements with explicit interface consent. Verify an impostor never enrolls and direct addressing works with multicast disabled. | R02 R03 | 17 |
+| F16 Discover nearby peers | Automatically discover local service advertisements on selected interfaces from the first paired release. Verify an impostor never enrolls and direct addressing works with multicast disabled. | R02 R03 | 7, 17 |
 
 ## Observability and reproducibility
 
