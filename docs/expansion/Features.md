@@ -29,11 +29,11 @@ Proposed operator experience. Command names below describe the intended CLI. For
 |---|---|---|---|
 | F08 Create, join, list, revoke | Operator owns a cluster ID. Enroll by mutual certificate pins, approve a machine once, apply safe resource budgets and reject replay, wrong cluster and changed keys. Revoke, rotate and re-pair under explicit approval. | R02 R12 | 7 |
 | F09 Monitor peers | Show last contact, boot ID, endpoint, lease, capabilities and readiness separately. Revalidate after address changes. Exclude stale nodes and fence superseded commands. | R02 R10 | 8 |
-| F10 Validate network | Detect cable loss, wrong source, Wi-Fi fallback, endpoint conflict, forwarding and policy gaps. Verify an allowed connection and rejected path against a harmless listener. Close it before RPC. | R03 R12 | 9 |
+| F10 Validate network | Select a verified Ethernet path when available, validate Wi-Fi fallback, endpoint, policy and harmless listener. Test an independent rejected path when available; allow documented policy-and-topology evidence when unavailable. | R03 R12 | 9 |
 | F11 Calculate fit | Show model, cache, scratch, reserve and observed free bytes per device. Enforce prompt plus generation limits. Reject impossible budgets, stale readings and duplicated GPUs. | R05 | 10 |
 | F12 Preview plan | List feasible cuts, device order, backend, expected links, output location, uncertainties and rejection reasons. Capture immutable plan ID. Reproduce 36/12 where feasible. | R06 R12 | 10 |
 | F13 Reserve and launch | Limit operations to approved artifacts. Reserve devices, start workers and coordinator, verify GPU and context, compare actual placement, expose chat last. Release everything after a partial failure. | R06 R07 D05 | 11 |
-| F14 Drain, stop, recover | Keep late arrivals out of current placement. Reject new work while draining. Expire lost workers, mark interrupted streams, reconcile after restart, require fresh planning before retry. | R07 R10 | 12 |
+| F14 Drain, stop, recover | Keep late arrivals out of current placement. Pause dispatch during recovery and hold new requests in a bounded cancellable queue. Expire lost workers, mark interrupted streams, reconcile after restart, require fresh planning before retry. | R03 R07 R10 | 12 |
 | F15 Serve a question | Authenticated streaming CLI, private profile generation and rotation, history reset, first text, completion reason, timeouts, one slot and explicit busy response. Verify isolation from a third device, unauthorized rejection and worker participation. | R08 | 13 |
 | F16 Discover nearby peers | Automatically discover local service advertisements on selected interfaces from the first paired release. Verify an impostor never enrolls and direct addressing works with multicast disabled. | R02 R03 | 7, 17 |
 
@@ -51,7 +51,7 @@ Proposed operator experience. Command names below describe the intended CLI. For
 ## Decisions to review before implementation
 
 - Initial operator owns both hosts. Each agent is launched locally. System service installation and unattended enrollment require separate decisions.
-- First pilot serves one active chat sequence. A second simultaneous request receives HTTP 429 with a retry hint. An unavailable placement returns 503. After streaming begins, an interrupted response is marked incomplete and requires an explicit retry.
+- First pilot serves one active chat sequence. Busy behavior outside recovery remains for the serving review. During path recovery, hold new requests in a bounded, cancellable queue with a deadline. Return a retryable error on exhaustion or expiry. After streaming begins, an interrupted response is marked incomplete and the client offers an explicit new attempt.
 - Proposed product defaults include a five-second heartbeat, a 30-second lease, a five-second sampler and a shared 5 GB private log root per host. Test these defaults under contention before promoting them.
 - Record exact token equality for deterministic reference runs. For a new backend or quantization, document fixture-specific numerical bounds before grading. Retain the original measurements for comparison.
 - A release can advertise only combinations with physical qualification evidence. A platform with passing simulated fixtures remains a development target.
